@@ -19,8 +19,10 @@
             <RowDefinition Height="*" MinHeight="60" />
         </Grid.RowDefinitions>
 
-        <!-- Connection of this query and what the last run did -->
-        <DockPanel Margin="0,0,0,6">
+        <!-- Connection of this query and what the last run did. When the tab is narrow it gets compact (code-behind):
+             the database box narrows, the editing tools go into a "more" menu, then the transaction controls drop
+             their labels; Commit and Rollback themselves are never cut off. -->
+        <DockPanel x:Name="QueryToolbar" Margin="0,0,0,6" ClipToBounds="True">
 
             <!-- Run (named: the main action), then in a new tab, Cancel, Save as icons (Settings can move them to the main toolbar) -->
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,8,0" Visibility="{DynamicResource QueryButtons.Tab}">
@@ -42,7 +44,8 @@
             </StackPanel>
 
             <!-- Editing the SQL: format, comment lines, change case, undo/redo (Settings can hide them) -->
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,8,0" Visibility="{DynamicResource EditorTools.Visibility}">
+            <Border x:Name="EditToolsHost" DockPanel.Dock="Left">
+            <StackPanel x:Name="EditTools" Orientation="Horizontal" Margin="0,0,8,0" Visibility="{DynamicResource EditorTools.Visibility}">
                 <Button x:Name="FormatButton" Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE8E4;" Click="OnToolbarEdit" Tag="Format"
                         ToolTip="{x:Static res:Strings.EditorFormatTip}" AutomationProperties.Name="{x:Static res:Strings.EditorFormat}" />
                 <Button Style="{StaticResource Btn.Toolbar.Compact}" Click="OnToolbarEdit" Tag="Comment" Padding="7,0"
@@ -61,6 +64,26 @@
                         ToolTip="{x:Static res:Strings.EditorUndoTip}" AutomationProperties.Name="{x:Static res:Strings.EditorUndoTip}" />
                 <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE7A6;" Click="OnToolbarEdit" Tag="Redo"
                         ToolTip="{x:Static res:Strings.EditorRedoTip}" AutomationProperties.Name="{x:Static res:Strings.EditorRedoTip}" />
+                <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
+            </StackPanel>
+            </Border>
+
+            <!-- The editing tools when the tab is too narrow for them -->
+            <StackPanel x:Name="EditToolsMore" DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,8,0" Visibility="Collapsed">
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE712;" Click="OnEditToolsMore"
+                        ToolTip="{x:Static res:Strings.EditorMoreTools}" AutomationProperties.Name="{x:Static res:Strings.EditorMoreTools}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{x:Static res:Strings.EditorFormat}" c:Ui.Icon="&#xE8E4;" InputGestureText="Ctrl+Shift+F" Click="OnMenuEdit" Tag="Format" />
+                            <MenuItem Header="{x:Static res:Strings.EditorToggleComment}" InputGestureText="Ctrl+/" Click="OnMenuEdit" Tag="Comment" />
+                            <MenuItem Header="{x:Static res:Strings.EditorUpperCase}" InputGestureText="Ctrl+Shift+U" Click="OnMenuEdit" Tag="Upper" />
+                            <MenuItem Header="{x:Static res:Strings.EditorLowerCase}" InputGestureText="Ctrl+U" Click="OnMenuEdit" Tag="Lower" />
+                            <Separator />
+                            <MenuItem Header="{x:Static res:Strings.EditorUndoTip}" c:Ui.Icon="&#xE7A7;" InputGestureText="Ctrl+Z" Click="OnMenuEdit" Tag="Undo" />
+                            <MenuItem Header="{x:Static res:Strings.EditorRedoTip}" c:Ui.Icon="&#xE7A6;" InputGestureText="Ctrl+Y" Click="OnMenuEdit" Tag="Redo" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
             </StackPanel>
 
@@ -91,7 +114,7 @@
                               HorizontalContentAlignment="Stretch" ToolTip="{x:Static res:Strings.QueryDatabase}"
                               AutomationProperties.Name="{x:Static res:Strings.QueryDatabase}" Checked="OnDatabasePickerOpened"
                               IsHitTestVisible="{Binding IsOpen, ElementName=DatabasePopup, Converter={x:Static v:NotConverter.Instance}}">
-                    <DockPanel Width="180">
+                    <DockPanel x:Name="DatabaseBoxText" Width="180">
                         <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="10" Margin="10,0,0,0"
                                    Foreground="{DynamicResource Brush.TextSecondary}" />
                         <TextBlock Text="{Binding SelectedDatabase}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -129,7 +152,7 @@
                 </Popup>
             </StackPanel>
             <!-- Auto-commit or manual commit; Commit / Rollback; a warning while a transaction is open -->
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="8,0,0,0"
+            <StackPanel x:Name="TransactionTools" DockPanel.Dock="Left" Orientation="Horizontal" Margin="8,0,0,0"
                         Visibility="{Binding SupportsTransactions, Converter={StaticResource BoolToVisibility}}">
                 <Border Style="{StaticResource Separator.Vertical}" Margin="0,0,6,0" />
                 <Button x:Name="TransactionMode" Command="{Binding ToggleAutoCommitCommand}" ToolTip="{x:Static res:Strings.TransactionModeTip}">
@@ -153,16 +176,16 @@
                             Command="{Binding CommitCommand}" ToolTip="{x:Static res:Strings.TransactionCommitTip}"
                             AutomationProperties.Name="{x:Static res:Strings.TransactionCommit}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{x:Static c:Icons.Check}" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Success}" Margin="0,0,8,0" />
-                            <TextBlock Text="{x:Static res:Strings.TransactionCommit}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static c:Icons.Check}" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Success}" />
+                            <TextBlock x:Name="CommitLabel" Text="{x:Static res:Strings.TransactionCommit}" VerticalAlignment="Center" Margin="8,0,0,0" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="RollbackButton" Style="{StaticResource Btn.Toolbar.Compact}"
                             Command="{Binding RollbackCommand}" ToolTip="{x:Static res:Strings.TransactionRollbackTip}"
                             AutomationProperties.Name="{x:Static res:Strings.TransactionRollback}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7A7;" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Danger}" Margin="0,0,8,0" />
-                            <TextBlock Text="{x:Static res:Strings.TransactionRollback}" VerticalAlignment="Center" />
+                            <TextBlock Text="&#xE7A7;" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Danger}" />
+                            <TextBlock x:Name="RollbackLabel" Text="{x:Static res:Strings.TransactionRollback}" VerticalAlignment="Center" Margin="8,0,0,0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -170,7 +193,7 @@
                         Visibility="{Binding HasOpenTransaction, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{x:Static c:Icons.Warning}" Style="{StaticResource Text.Icon}" FontSize="11" Foreground="{DynamicResource Brush.Warning}" />
-                        <TextBlock Text="{x:Static res:Strings.TransactionOpen}" FontSize="{DynamicResource FontSize.Small}" Margin="5,0,0,0"
+                        <TextBlock x:Name="OpenTransactionLabel" Text="{x:Static res:Strings.TransactionOpen}" FontSize="{DynamicResource FontSize.Small}" Margin="5,0,0,0"
                                    Foreground="{DynamicResource Brush.Warning}" />
                     </StackPanel>
                 </Border>

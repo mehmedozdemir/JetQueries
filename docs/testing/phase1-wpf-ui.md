@@ -836,3 +836,7 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] "Bu bağlantının sekmelerini kapat" appears only when the connection has more than one tab, and closes only that connection's (unpinned) tabs.
 - [ ] Middle click closes a tab (a pinned one too). Restart: pinned tabs come back pinned and first.
 
+## Narrow query toolbar
+- [ ] Manual commit on a test connection, window maximised: the whole toolbar shows with labels.
+- [ ] Narrow the window (or widen the explorer) step by step: the database box narrows, then the editing tools become "⋯" (its menu formats, comments, changes case, undoes), then Elle commit / Commit / Rollback show icons only. Commit and Rollback are never cut off; their tooltips still name them.
+- [ ] Widen again: labels and tools come back. Starting a transaction (badge appears) re-fits the toolbar.
