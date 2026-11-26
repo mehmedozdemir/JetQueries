@@ -840,3 +840,11 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Manual commit on a test connection, window maximised: the whole toolbar shows with labels.
 - [ ] Narrow the window (or widen the explorer) step by step: the database box narrows, then the editing tools become "⋯" (its menu formats, comments, changes case, undoes), then Elle commit / Commit / Rollback show icons only. Commit and Rollback are never cut off; their tooltips still name them.
 - [ ] Widen again: labels and tools come back. Starting a transaction (badge appears) re-fits the toolbar.
+
+## Consistency fixes (UX review 3)
+- [ ] Activity monitor on SQL Server (and Oracle/PostgreSQL if at hand): the Durum column says çalışıyor / boşta / bekliyor, not running / sleeping / suspended. Typing "sleeping" or "boşta" in the filter finds idle sessions.
+- [ ] Query history: today's runs say "Bugün HH:mm", yesterday's "Dün HH:mm", older ones the Turkish date (24.11.2026 23:00).
+- [ ] Health check: backup dates and server start in the Turkish format.
+- [ ] Tabs: a test or production tab has no dot before its title; a tab on an unmarked connection still has its grey dot.
+- [ ] Manual commit: "Elle commit" in the accent (blue) colour, also on a test (amber-framed) connection.
+- [ ] Connection editor: the first environment choice reads "Yok" (tooltip "Belirtilmemiş").

@@ -508,6 +508,16 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string EnvironmentNone => Get(nameof(EnvironmentNone));
+    public static string TimeYesterday => Get(nameof(TimeYesterday));
+    public static string TimeToday => Get(nameof(TimeToday));
+    public static string ActivityStateKilled => Get(nameof(ActivityStateKilled));
+    public static string ActivityStateIdleInTransaction => Get(nameof(ActivityStateIdleInTransaction));
+    public static string ActivityStateBackground => Get(nameof(ActivityStateBackground));
+    public static string ActivityStateSleeping => Get(nameof(ActivityStateSleeping));
+    public static string ActivityStateSuspended => Get(nameof(ActivityStateSuspended));
+    public static string ActivityStateRunnable => Get(nameof(ActivityStateRunnable));
+    public static string ActivityStateRunning => Get(nameof(ActivityStateRunning));
     public static string EditorMoreTools => Get(nameof(EditorMoreTools));
     public static string SchemaReadingHint => Get(nameof(SchemaReadingHint));
     public static string SchemaReading => Get(nameof(SchemaReading));

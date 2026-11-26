@@ -96,7 +96,8 @@ public sealed class HealthCheckTests
         Assert.Equal("A database has no recent full backup", backup.Title);
         Assert.Equal("Critical", backup.SeverityText);
         Assert.Equal("Backups", backup.CategoryText);
-        Assert.Equal("Cards (—), Sales (2026-11-10 22:00)", backup.Summary);
+        // The provider's culture-free date, in the user's format.
+        Assert.Equal("Cards (—), Sales (" + new DateTime(2026, 11, 10, 22, 0, 0).ToString("g", CultureInfo.CurrentCulture) + ")", backup.Summary);
         Assert.StartsWith("Without a full backup", backup.Why, StringComparison.Ordinal);
         Assert.False(health.OpenScriptCommand.CanExecute(backup));
 

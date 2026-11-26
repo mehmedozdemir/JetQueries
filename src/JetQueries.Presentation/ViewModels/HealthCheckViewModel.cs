@@ -36,11 +36,11 @@ public sealed class HealthRow(HealthFinding finding)
     /// <summary>One line under the title: where it was found, or the value against the recommendation.</summary>
     public string Summary { get; } = SummaryOf(finding);
 
-    public string? Current => Finding.Current;
+    public string? Current => DisplayTime.LocalDates(Finding.Current);
 
-    public string? Recommended => Finding.Recommended;
+    public string? Recommended => DisplayTime.LocalDates(Finding.Recommended);
 
-    public IReadOnlyList<string> Objects => Finding.Objects;
+    public IReadOnlyList<string> Objects { get; } = [.. finding.Objects.Select(static o => DisplayTime.LocalDates(o)!)];
 
     public bool HasValues => Finding.Current is not null || Finding.Recommended is not null;
 
@@ -67,7 +67,7 @@ public sealed class HealthRow(HealthFinding finding)
     {
         if (finding.Objects.Count > 0)
         {
-            var shown = string.Join(", ", finding.Objects.Take(3));
+            var shown = string.Join(", ", finding.Objects.Take(3).Select(static o => DisplayTime.LocalDates(o)));
             return finding.Objects.Count > 3 ? shown + " … (+" + (finding.Objects.Count - 3).ToString(CultureInfo.CurrentCulture) + ")" : shown;
         }
 
@@ -75,8 +75,8 @@ public sealed class HealthRow(HealthFinding finding)
             ? string.Empty
             : string.Join(" · ", new[]
             {
-                finding.Current is { } current ? Strings.HealthCurrent + ": " + current : null,
-                finding.Recommended is { } recommended ? Strings.HealthRecommended + ": " + recommended : null,
+                finding.Current is { } current ? Strings.HealthCurrent + ": " + DisplayTime.LocalDates(current) : null,
+                finding.Recommended is { } recommended ? Strings.HealthRecommended + ": " + DisplayTime.LocalDates(recommended) : null,
             }.OfType<string>());
     }
 }

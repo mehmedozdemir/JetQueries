@@ -58,7 +58,11 @@ public enum HealthCategory
 /// <param name="Title">The rule's name in English, used when the host has no translation.</param>
 public sealed record HealthFinding(string RuleId, HealthCategory Category, HealthSeverity Severity, string Title)
 {
-    /// <summary>The value found (<c>2147483647</c>, <c>0</c>, <c>TORN_PAGE_DETECTION</c>…); null when not one value.</summary>
+    /// <summary>
+    /// The value found (<c>2147483647</c>, <c>0</c>, <c>TORN_PAGE_DETECTION</c>…); null when not one value. Dates here,
+    /// in <see cref="Recommended"/> and in <see cref="Objects"/> are written culture-free as <c>yyyy-MM-dd</c> or
+    /// <c>yyyy-MM-dd HH:mm</c> (local time); the host shows them in the user's format.
+    /// </summary>
     public string? Current { get; init; }
 
     /// <summary>The value recommended; null when not one value.</summary>

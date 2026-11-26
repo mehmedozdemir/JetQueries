@@ -13,6 +13,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- Activity monitor: the server's session states are shown in the interface's language ("çalışıyor", "boşta", "bekliyor", "boşta, transaction açık"…, for SQL Server, Oracle and PostgreSQL); a state not known keeps the server's word. Filtering finds both.
+- Dates read the same on every screen: the user's format, with "Bugün 21:28" / "Dün 09:10" in the query history. The health check's dates (last backup, server start) follow it too instead of `2026-11-10 22:00`. SDK (preview): `HealthFinding` documents dates as culture-free `yyyy-MM-dd [HH:mm]`.
+- A tab tinted in its environment's colour no longer repeats it with a dot; the dot stays for connections without an environment.
+- "Elle commit" is shown in the accent colour instead of amber, which is the test environment's colour (the open-transaction badge stays amber).
+- The connection editor's environment switch says "Yok" instead of "—".
 - The query toolbar no longer cuts off its right end on a narrow tab (it used to hide Commit, Rollback and the commit mode). It gets compact step by step: the database box narrows, format/comment/case/undo/redo move into a "⋯" menu, then the transaction controls keep only their icons (with tooltips), then the connection box narrows. Widening the tab brings everything back.
 - The metadata connection is opened in the background right after connecting, not on the first completion.
 - The same metadata asked for at once (completion while the explorer loads, a request per keystroke) is read once and shared, instead of the same query queueing on the metadata connection several times.

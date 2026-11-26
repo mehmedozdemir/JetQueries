@@ -1535,4 +1535,14 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="NavigationOpening" xml:space="preserve"><value>{0} açılıyor…</value></data>
   <data name="EditorSignatureHelp" xml:space="preserve"><value>Parametre bilgisi</value></data>
   <data name="EditorMoreTools" xml:space="preserve"><value>Diğer düzenleme araçları</value></data>
+  <data name="ActivityStateRunning" xml:space="preserve"><value>çalışıyor</value></data>
+  <data name="ActivityStateRunnable" xml:space="preserve"><value>CPU bekliyor</value></data>
+  <data name="ActivityStateSuspended" xml:space="preserve"><value>bekliyor</value></data>
+  <data name="ActivityStateSleeping" xml:space="preserve"><value>boşta</value></data>
+  <data name="ActivityStateBackground" xml:space="preserve"><value>arka plan</value></data>
+  <data name="ActivityStateIdleInTransaction" xml:space="preserve"><value>boşta, transaction açık</value></data>
+  <data name="ActivityStateKilled" xml:space="preserve"><value>sonlandırıldı</value></data>
+  <data name="TimeToday" xml:space="preserve"><value>Bugün {0}</value></data>
+  <data name="TimeYesterday" xml:space="preserve"><value>Dün {0}</value></data>
+  <data name="EnvironmentNone" xml:space="preserve"><value>Yok</value></data>
 </root>

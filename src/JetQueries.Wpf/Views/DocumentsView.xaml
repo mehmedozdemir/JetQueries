@@ -103,10 +103,10 @@
             <TabControl.ItemTemplate>
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" ToolTip="{Binding ToolTip}">
-                        <!-- The connection's environment colour: which server this tab runs on -->
+                        <!-- Connected, without an environment; a marked connection's tab is tinted in its colour instead -->
                         <Ellipse x:Name="EnvironmentDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
                                  Fill="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}"
-                                 Visibility="{Binding Environment, Converter={x:Static v:NotNullToVisibilityConverter.Instance}}" />
+                                 Visibility="{Binding Environment, Converter={x:Static v:TabDotVisibilityConverter.Instance}}" />
                         <TextBlock Text="{Binding HeaderText}" VerticalAlignment="Center" />
                         <Button Style="{StaticResource Btn.TabClose}" ToolTip="{x:Static res:Strings.QueryClose}"
                                 Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}"
