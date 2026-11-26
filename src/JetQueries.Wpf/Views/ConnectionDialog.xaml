@@ -149,16 +149,14 @@
                     </Border>
 
                     <!-- Name and environment: what the explorer shows; the environment as coloured chips, one click -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                    <!-- The name on a row of its own (the environment chips need more than half the width); the boxes
+                         below then line up on two equal columns -->
+                    <StackPanel>
                         <StackPanel Style="{StaticResource Field}">
                             <TextBlock Text="{x:Static res:Strings.FieldName}" Style="{StaticResource Label}" />
                             <TextBox x:Name="NameInput" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Style="{StaticResource Field}">
+                        <StackPanel Style="{StaticResource Field}">
                             <TextBlock Text="{x:Static res:Strings.FieldEnvironment}" Style="{StaticResource Label}" />
                             <ListBox x:Name="EnvironmentChips" Style="{StaticResource Segmented}" DisplayMemberPath="" HorizontalAlignment="Left"
                                      ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}"
@@ -174,7 +172,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
 
                     <!-- Where to connect: the provider's main settings, two to a row -->
                     <ItemsControl x:Name="MainFields" ItemsSource="{Binding Fields}" Focusable="False">
@@ -236,20 +234,20 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Switches: save password, read-only -->
-                    <WrapPanel Margin="1,0,12,8">
-                        <CheckBox Content="{x:Static res:Strings.FieldSavePassword}" IsChecked="{Binding SavePassword}" Margin="0,0,22,4"
+                    <!-- Switches: save password (with why it cannot be saved here, right under it), read-only -->
+                    <StackPanel Margin="1,0,12,8">
+                        <CheckBox Content="{x:Static res:Strings.FieldSavePassword}" IsChecked="{Binding SavePassword}" Margin="0,0,0,4"
                                   Visibility="{Binding NeedsCredential, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="{x:Static res:Strings.FieldReadOnly}" IsChecked="{Binding IsReadOnly}" Margin="0,0,22,4" />
-                    </WrapPanel>
-                    <TextBlock Text="{x:Static res:Strings.PasswordNotPersistentHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="1,0,12,8">
-                        <TextBlock.Visibility>
-                            <MultiBinding Converter="{x:Static v:AllTrueToVisibilityConverter.Instance}">
-                                <Binding Path="NeedsCredential" />
-                                <Binding Path="CanPersistPasswords" Converter="{x:Static v:NotConverter.Instance}" />
-                            </MultiBinding>
-                        </TextBlock.Visibility>
-                    </TextBlock>
+                        <TextBlock Text="{x:Static res:Strings.PasswordNotPersistentHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="26,0,0,6">
+                            <TextBlock.Visibility>
+                                <MultiBinding Converter="{x:Static v:AllTrueToVisibilityConverter.Instance}">
+                                    <Binding Path="NeedsCredential" />
+                                    <Binding Path="CanPersistPasswords" Converter="{x:Static v:NotConverter.Instance}" />
+                                </MultiBinding>
+                            </TextBlock.Visibility>
+                        </TextBlock>
+                        <CheckBox Content="{x:Static res:Strings.FieldReadOnly}" IsChecked="{Binding IsReadOnly}" Margin="0,0,0,4" />
+                    </StackPanel>
 
                     <!-- SSH tunnel: through a bastion host (not for file databases) -->
                     <StackPanel Margin="0,0,12,10" Visibility="{Binding CanUseSsh, Converter={StaticResource BoolToVisibility}}">

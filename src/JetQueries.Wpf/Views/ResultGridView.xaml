@@ -247,8 +247,9 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="160" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.TextSecondary}" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Top" Margin="0,1,12,0" />
+                                        <!-- Regular weight, on the value's first line: name and value read as one row -->
+                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Top" Margin="0,1,12,0" ToolTip="{Binding Name}" />
                                         <TextBox x:Name="Value" Grid.Column="1" Style="{StaticResource TextBox.ReadOnly}" Text="{Binding Value, Mode=OneWay}" />
                                         <TextBlock x:Name="Null" Grid.Column="1" Text="NULL" Foreground="{DynamicResource Brush.TextMuted}" Visibility="Collapsed" />
                                         <TextBlock Grid.Column="2" Text="{Binding DataType}" Style="{StaticResource Text.Caption}" Margin="12,2,0,0"

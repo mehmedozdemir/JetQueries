@@ -848,3 +848,10 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Tabs: a test or production tab has no dot before its title; a tab on an unmarked connection still has its grey dot.
 - [ ] Manual commit: "Elle commit" in the accent (blue) colour, also on a test (amber-framed) connection.
 - [ ] Connection editor: the first environment choice reads "Yok" (tooltip "Belirtilmemiş").
+
+## Form alignment (UX review 3)
+- [ ] New SQL Server connection: Ad on its own row, Ortam below it with all four choices (Yok, Geliştirme, Test, Üretim) whole; Sunucu/Veritabanı, Kimlik doğrulama/Şifreleme, Kullanıcı adı/Parola boxes start and end on the same two columns, and their text starts at the same distance inside.
+- [ ] A placeholder (Klasör: "örn. Müşteri A/Test") starts where typed text starts.
+- [ ] Text boxes elsewhere (history search, query parameters, export, settings) look right: same height as the lists next to them, text not cut off.
+- [ ] Record view (results > record): column names in regular weight, level with their values.
+- [ ] Settings > Sorgu sekmeleri: "Her sorgu sekmesinde (simge)" shows its g's whole.
