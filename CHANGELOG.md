@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- The query toolbar no longer cuts off its right end on a narrow tab (it used to hide Commit, Rollback and the commit mode). It gets compact step by step: the database box narrows, format/comment/case/undo/redo move into a "⋯" menu, then the transaction controls keep only their icons (with tooltips), then the connection box narrows. Widening the tab brings everything back.
 - The metadata connection is opened in the background right after connecting, not on the first completion.
 - The same metadata asked for at once (completion while the explorer loads, a request per keystroke) is read once and shared, instead of the same query queueing on the metadata connection several times.
 - A completion list that arrives after more of the word was typed opens anyway, filtered by what was typed, instead of being dropped.

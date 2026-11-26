@@ -9,6 +9,7 @@ public partial class QueryDocumentView : UserControl
     public QueryDocumentView()
     {
         InitializeComponent();
+        SetUpCompactToolbar();
         Editor.SelectionChanged += (_, _) =>
         {
             if (DataContext is QueryDocumentViewModel viewModel)

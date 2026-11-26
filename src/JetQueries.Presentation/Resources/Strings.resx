@@ -1534,4 +1534,5 @@ Their stored passwords are removed too.</value></data>
   <data name="NavigationFinding" xml:space="preserve"><value>Finding the object…</value></data>
   <data name="NavigationOpening" xml:space="preserve"><value>Opening {0}…</value></data>
   <data name="EditorSignatureHelp" xml:space="preserve"><value>Parameter info</value></data>
+  <data name="EditorMoreTools" xml:space="preserve"><value>More editing tools</value></data>
 </root>

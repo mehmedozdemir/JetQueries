@@ -1534,4 +1534,5 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="NavigationFinding" xml:space="preserve"><value>Nesne aranıyor…</value></data>
   <data name="NavigationOpening" xml:space="preserve"><value>{0} açılıyor…</value></data>
   <data name="EditorSignatureHelp" xml:space="preserve"><value>Parametre bilgisi</value></data>
+  <data name="EditorMoreTools" xml:space="preserve"><value>Diğer düzenleme araçları</value></data>
 </root>
