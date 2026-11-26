@@ -51,6 +51,20 @@ public sealed class ConnectionDialogTests
             editor.ApplyConnectionStringCommand.Execute(null);
             Assert.True(editor.IsFormMode);
             await Shoot("form");
+            File.WriteAllText(Path.Combine(directory, "wpf-connection-form-layout.txt"), FormLayout.Describe(dialog));
+
+            // Every row's boxes start on the same two columns, and their text starts the same distance inside.
+            var inputs = FormLayout.Inputs(dialog).Where(static i => i.Width < 400).ToList();
+            var columns = inputs.Select(static i => Math.Round(i.Left)).Distinct().Order().ToList();
+            Assert.True(columns.Count == 2, FormLayout.Describe(dialog));
+            Assert.All(inputs.GroupBy(static i => Math.Round(i.Left)), static column => Assert.True(
+                column.Max(static i => i.Width) - column.Min(static i => i.Width) < 1, $"Widths differ in the column at {column.Key}."));
+            var insets = inputs.Where(static i => !double.IsNaN(i.TextLeft)).Select(static i => i.TextLeft - i.Left).ToList();
+            Assert.True(insets.Max() - insets.Min() < 2.5, FormLayout.Describe(dialog));
+            var chips = (System.Windows.FrameworkElement)dialog.FindName("EnvironmentChips");
+            var needed = ((System.Windows.FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(chips, 0)).DesiredSize.Width;
+            chips.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(chips.ActualWidth >= chips.DesiredSize.Width - 0.5, $"The environment chips are cut: {chips.ActualWidth:0} of {chips.DesiredSize.Width:0} ({needed:0}).");
 
             // Through an SSH server.
             editor.UseSsh = true;
@@ -75,3 +89,4 @@ public sealed class ConnectionDialogTests
         Assert.All(colours, static pair => Assert.True(pair.Value > 12, $"{pair.Key} rendered only {pair.Value} distinct colours."));
     }
 }
+

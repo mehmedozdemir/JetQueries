@@ -13,11 +13,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- Connection editor: every box lines up on two equal columns (the name and the environment have rows of their own, so all four environment choices fit), text starts the same distance inside text boxes and lists, and the "no credential store" note sits right under "save password".
+- Record view: column names in regular weight on the same line as their values.
+- Segmented switches (Settings, connection editor) no longer cut off letters such as g and ş at larger font sizes.
+- The connection editor's environment switch says "Yok" instead of "—".
 - Activity monitor: the server's session states are shown in the interface's language ("çalışıyor", "boşta", "bekliyor", "boşta, transaction açık"…, for SQL Server, Oracle and PostgreSQL); a state not known keeps the server's word. Filtering finds both.
 - Dates read the same on every screen: the user's format, with "Bugün 21:28" / "Dün 09:10" in the query history. The health check's dates (last backup, server start) follow it too instead of `2026-11-10 22:00`. SDK (preview): `HealthFinding` documents dates as culture-free `yyyy-MM-dd [HH:mm]`.
 - A tab tinted in its environment's colour no longer repeats it with a dot; the dot stays for connections without an environment.
 - "Elle commit" is shown in the accent colour instead of amber, which is the test environment's colour (the open-transaction badge stays amber).
-- The connection editor's environment switch says "Yok" instead of "—".
 - The query toolbar no longer cuts off its right end on a narrow tab (it used to hide Commit, Rollback and the commit mode). It gets compact step by step: the database box narrows, format/comment/case/undo/redo move into a "⋯" menu, then the transaction controls keep only their icons (with tooltips), then the connection box narrows. Widening the tab brings everything back.
 - The metadata connection is opened in the background right after connecting, not on the first completion.
 - The same metadata asked for at once (completion while the explorer loads, a request per keystroke) is read once and shared, instead of the same query queueing on the metadata connection several times.
@@ -241,6 +244,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Accessibility: icon buttons give screen readers their tooltip as name; muted text is darker in both themes (≥ 4.5:1 for small text).
 
 ### Fixed
+- UiKit: text boxes and password boxes applied their padding twice (in the template and again inside the text host), so their text started about 8 px further in than in lists and their placeholder, and boxes without a fixed height were 12 px taller than lists. Text boxes now match lists in height and text position.
 - With Turkish chosen in Settings on an English Windows, texts made after start-up (the "i" cards of DBA screens, health check findings, messages) came out in English: the language was set only inside the async start-up. The providers' DBA messages (missing permissions or extensions, Oracle fragmentation) are now Turkish and English too.
 - Export: a late progress report no longer replaces the "rows written" status at the end of an export (the cause of an intermittent test failure).
 - PostgreSQL: after switching a tab's database, completion, Ctrl+Click and the details view still read the connection's own database. They now read the selected one, on a metadata connection to it, with its own cache. SDK (preview): `IDatabaseContext.MetadataSpansDatabases`.

@@ -268,7 +268,8 @@
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource Radius.Control}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+                        <!-- No margin: the password box applies its Padding inside the host itself (it would count twice) -->
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                       HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
                     </Border>
@@ -339,7 +340,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Root" CornerRadius="4" Padding="12,4" MinWidth="40" Background="Transparent">
+                    <!-- No vertical padding: the bar is 32 high and centres the text; padding cut off descenders at larger fonts -->
+                    <Border x:Name="Root" CornerRadius="4" Padding="12,0" MinWidth="40" Background="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -602,7 +604,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Root" CornerRadius="4" Padding="12,4" MinWidth="40" Background="Transparent">
+                    <!-- No vertical padding: the bar is 32 high and centres the text; padding cut off descenders at larger fonts -->
+                    <Border x:Name="Root" CornerRadius="4" Padding="12,0" MinWidth="40" Background="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>

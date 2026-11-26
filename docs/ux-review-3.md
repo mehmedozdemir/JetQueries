@@ -6,7 +6,8 @@ was clicked through in the running app; items that need that are marked *verify*
 
 Priorities: **P1** hurts daily work or safety · **P2** friction or inconsistency · **P3** polish.
 Status (2026-11-26): fixed — the toolbar overflow (P1), amber for two things, the tab dot, untranslated session
-states, date formats, "None" for no environment. The rest is open.
+states, date formats, "None" for no environment, connection editor and record view alignment (the cause was a UiKit
+text box that applied its padding twice), the credential note's place. The rest is open.
 
 ## Query tab
 - **P1 · The query toolbar is cut off at normal widths.** At a 1120 px wide query area the right end shows
