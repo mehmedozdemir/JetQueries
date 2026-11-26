@@ -16,7 +16,7 @@ public sealed class HistoryEntryViewModel(QueryHistoryEntry entry)
     public QueryHistoryEntry Entry { get; } = entry;
 
     /// <summary>Local date and time of the run.</summary>
-    public string When { get; } = entry.ExecutedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture);
+    public string When { get; } = DisplayTime.When(entry.ExecutedAt);
 
     /// <summary>The first line that says something, shortened.</summary>
     public string Summary { get; } = Summarize(entry.Sql);

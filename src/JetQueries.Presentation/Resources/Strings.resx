@@ -1535,4 +1535,14 @@ Their stored passwords are removed too.</value></data>
   <data name="NavigationOpening" xml:space="preserve"><value>Opening {0}…</value></data>
   <data name="EditorSignatureHelp" xml:space="preserve"><value>Parameter info</value></data>
   <data name="EditorMoreTools" xml:space="preserve"><value>More editing tools</value></data>
+  <data name="ActivityStateRunning" xml:space="preserve"><value>running</value></data>
+  <data name="ActivityStateRunnable" xml:space="preserve"><value>waiting for CPU</value></data>
+  <data name="ActivityStateSuspended" xml:space="preserve"><value>waiting</value></data>
+  <data name="ActivityStateSleeping" xml:space="preserve"><value>idle</value></data>
+  <data name="ActivityStateBackground" xml:space="preserve"><value>background</value></data>
+  <data name="ActivityStateIdleInTransaction" xml:space="preserve"><value>idle, transaction open</value></data>
+  <data name="ActivityStateKilled" xml:space="preserve"><value>killed</value></data>
+  <data name="TimeToday" xml:space="preserve"><value>Today {0}</value></data>
+  <data name="TimeYesterday" xml:space="preserve"><value>Yesterday {0}</value></data>
+  <data name="EnvironmentNone" xml:space="preserve"><value>None</value></data>
 </root>

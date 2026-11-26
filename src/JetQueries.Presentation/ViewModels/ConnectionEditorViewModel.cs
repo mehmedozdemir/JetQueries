@@ -27,8 +27,8 @@ public sealed record ProviderOption(IDatabaseProvider Provider)
 /// <summary>An environment the user can choose in the connection editor.</summary>
 public sealed record EnvironmentOption(ConnectionEnvironment Value, string DisplayName)
 {
-    /// <summary>The short name on the environment chips ("—" for not marked).</summary>
-    public string ShortName => Value == ConnectionEnvironment.Unspecified ? "—" : DisplayName;
+    /// <summary>The short name on the environment chips ("Yok" for not marked; the tooltip says "Belirtilmemiş").</summary>
+    public string ShortName => Value == ConnectionEnvironment.Unspecified ? Strings.EnvironmentNone : DisplayName;
 }
 
 /// <summary>One provider-defined setting in the connection editor.</summary>

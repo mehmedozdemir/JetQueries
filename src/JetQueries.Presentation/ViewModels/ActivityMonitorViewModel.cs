@@ -459,10 +459,27 @@ public sealed class ActivityRow(ActivitySession session, bool isOwn, int blocks,
 
     public string? Sql => Session.Sql;
 
-    /// <summary>"Engelliyor (2)", "Engellendi", the server's word otherwise.</summary>
+    /// <summary>"Engelliyor (2)", "Engellendi", else the server's state in the interface's language.</summary>
     public string State { get; } = isHeadBlocker
         ? string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.ActivityStateBlocking), blocks)
-        : session.BlockedBy is not null ? Strings.ActivityStateBlocked : session.Status ?? string.Empty;
+        : session.BlockedBy is not null ? Strings.ActivityStateBlocked : StateName(session.Status);
+
+    /// <summary>
+    /// The server's word for a session's state (SQL Server, Oracle, PostgreSQL) in the interface's language; a
+    /// word not known here is shown as the server says it.
+    /// </summary>
+    public static string StateName(string? status) => status?.Trim().ToUpperInvariant() switch
+    {
+        null or "" => string.Empty,
+        "RUNNING" or "ACTIVE" => Strings.ActivityStateRunning,
+        "RUNNABLE" => Strings.ActivityStateRunnable,
+        "SUSPENDED" => Strings.ActivityStateSuspended,
+        "SLEEPING" or "INACTIVE" or "IDLE" or "DORMANT" => Strings.ActivityStateSleeping,
+        "BACKGROUND" => Strings.ActivityStateBackground,
+        "IDLE IN TRANSACTION" or "IDLE IN TRANSACTION (ABORTED)" => Strings.ActivityStateIdleInTransaction,
+        "KILLED" or "SNIPED" => Strings.ActivityStateKilled,
+        _ => status,
+    };
 
     /// <summary>The chosen session's facts for the side panel, label and value, only those it has.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Details
@@ -546,7 +563,7 @@ public sealed class ActivityRow(ActivitySession session, bool isOwn, int blocks,
     internal bool Matches(string filter)
     {
         var compare = CultureInfo.CurrentCulture.CompareInfo;
-        return new[] { Id, Session.Login, Session.Host, Session.Program, Session.Database, Session.Command, Session.WaitType, Session.Status, Session.Sql }
+        return new[] { Id, Session.Login, Session.Host, Session.Program, Session.Database, Session.Command, Session.WaitType, Session.Status, State, Session.Sql }
             .Any(text => text is not null && compare.IndexOf(text, filter, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
     }
 

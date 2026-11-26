@@ -14,6 +14,22 @@ public sealed class ActivityMonitorTests
     }
 
     [Fact]
+    public void The_servers_session_states_are_shown_in_the_interfaces_language()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+
+        // SQL Server, Oracle and PostgreSQL words; one not known here is shown as the server says it.
+        Assert.Equal("çalışıyor", ActivityRow.StateName("running"));
+        Assert.Equal("çalışıyor", ActivityRow.StateName("ACTIVE"));
+        Assert.Equal("boşta", ActivityRow.StateName("sleeping"));
+        Assert.Equal("boşta", ActivityRow.StateName("INACTIVE"));
+        Assert.Equal("bekliyor", ActivityRow.StateName("suspended"));
+        Assert.Equal("boşta, transaction açık", ActivityRow.StateName("idle in transaction"));
+        Assert.Equal("preconnect", ActivityRow.StateName("preconnect"));
+        Assert.Equal(string.Empty, ActivityRow.StateName(null));
+    }
+
+    [Fact]
     public async Task Blocking_comes_first_idle_and_system_sessions_on_request()
     {
         await using var env = new TestEnvironment();
@@ -28,6 +44,7 @@ public sealed class ActivityMonitorTests
         Assert.Equal(["52", "53", "54", "51", "55"], monitor.Rows.Select(static r => r.Id));
         Assert.Equal("blocking (1)", monitor.Rows[0].State);
         Assert.Equal("blocked", monitor.Rows[1].State);
+        Assert.Equal("running", monitor.Rows[3].State);
         Assert.Equal("LCK_M_S · 12.4 s", monitor.Rows[1].WaitText);
         Assert.Equal("01:15", monitor.Rows.Single(r => r.Id == "55").ElapsedText);
         Assert.Equal("12,345", monitor.Rows.Single(r => r.Id == "55").Cell(12));

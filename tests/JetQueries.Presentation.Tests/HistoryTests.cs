@@ -105,7 +105,8 @@ public sealed class HistoryTests
         Assert.Equal("SELECT * FROM cards", succeeded.Summary);
         Assert.False(succeeded.IsFailed);
         Assert.StartsWith("Cards · 3 rows fetched · ", succeeded.Detail, StringComparison.Ordinal);
-        Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$", succeeded.When);
+        Assert.Equal(DisplayTime.When(succeeded.Entry.ExecutedAt), succeeded.When);
+        Assert.StartsWith("Today ", succeeded.When, StringComparison.Ordinal);
     }
 
     [Fact]

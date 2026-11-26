@@ -161,8 +161,9 @@
                             <Setter Property="c:Ui.Icon" Value="&#xE8FB;" />
                             <Setter Property="Content" Value="{Binding TransactionModeText}" />
                             <Style.Triggers>
+                                <!-- Accent, not amber: amber is the test environment's colour, and the frame is already amber there -->
                                 <DataTrigger Binding="{Binding AutoCommit}" Value="False">
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
                                     <Setter Property="c:Ui.Icon" Value="&#xE72E;" />
                                 </DataTrigger>
                             </Style.Triggers>
