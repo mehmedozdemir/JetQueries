@@ -139,10 +139,10 @@ public static class ValueSnippet
         return false;
     }
 
-    private readonly record struct Word(string Text, bool IsWord, bool IsName, int Depth);
+    internal readonly record struct Word(string Text, bool IsWord, bool IsName, int Depth);
 
     // Words and punctuation, without strings and comments.
-    private static List<Word> Words(string text)
+    internal static List<Word> Words(string text)
     {
         var words = new List<Word>();
         var depth = 0;

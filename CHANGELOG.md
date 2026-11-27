@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Table aliases in the editor: a table or view chosen from the completion list after FROM, JOIN or a comma in a FROM list gets an alias of its name's word initials (`SalesOrderHeader soh`, `ORDER_ITEMS oi`), numbered when the statement already uses it (`c1`) and never a keyword. All databases; INSERT, UPDATE and DELETE targets get none. Settings > SQL editor > "Tablodan sonra alias" (on by default).
+- SQL Server: in a SELECT the table also gets `WITH (NOLOCK)` (Settings > SQL editor > "Sorgularda WITH (NOLOCK)", on by default; the setting's note explains dirty reads). Never added in UPDATE … FROM or DELETE … FROM, where SQL Server refuses it on the target. SDK (preview): `INoLockHintProvider`.
 - Tabs in their connection's environment colour: a tinted tab with a coloured top edge; the selected tab is outlined in the colour and runs into the query's frame, so tab and query read as one coloured piece. Tabs of connections without an environment look as before.
 - Pinned tabs (tab menu > Sekmeyi sabitle): kept at the front with a pin instead of the close button (click it to unpin), left open by "close others", "close all" and "close to the left/right", and remembered with the workspace. New tabs never open among them.
 - Tab menu: close tabs to the left, to the right, and "close this connection's tabs" (shown when the connection has several). Middle click still closes a tab.

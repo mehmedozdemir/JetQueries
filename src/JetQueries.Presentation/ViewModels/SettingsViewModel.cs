@@ -42,6 +42,15 @@ public sealed record AppearanceSettings
     /// <summary>A text or date column chosen after WHERE, AND, SET… gets <c> = ''</c> with the caret in the quotes.</summary>
     public bool ValueSnippets { get; init; } = true;
 
+    /// <summary>A table or view chosen after FROM or JOIN gets an alias of its word initials (<c>SalesOrderHeader soh</c>).</summary>
+    public bool TableAliases { get; init; } = true;
+
+    /// <summary>
+    /// In a query, a table or view chosen after FROM or JOIN also gets the provider's no-lock hint
+    /// (<c>WITH (NOLOCK)</c> on SQL Server); providers without one are unaffected.
+    /// </summary>
+    public bool NoLockHint { get; init; } = true;
+
     /// <summary>DBA screens show "i" buttons that explain each tile, chart and list.</summary>
     public bool DbaHelp { get; init; } = true;
 
@@ -515,6 +524,16 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnValueSnippetsChanged(bool value) => Preview();
 
     [ObservableProperty]
+    public partial bool TableAliases { get; set; } = true;
+
+    partial void OnTableAliasesChanged(bool value) => Preview();
+
+    [ObservableProperty]
+    public partial bool NoLockHint { get; set; } = true;
+
+    partial void OnNoLockHintChanged(bool value) => Preview();
+
+    [ObservableProperty]
     public partial bool DbaHelp { get; set; } = true;
 
     partial void OnDbaHelpChanged(bool value) => Preview();
@@ -549,6 +568,8 @@ public partial class SettingsViewModel : ObservableObject
         FetchSize = FetchSize,
         ShowColumnTypes = ShowColumnTypes,
         ValueSnippets = ValueSnippets,
+        TableAliases = TableAliases,
+        NoLockHint = NoLockHint,
         DbaHelp = DbaHelp,
         EditorTools = EditorTools,
         HoverInfo = HoverInfo,
@@ -672,6 +693,8 @@ public partial class SettingsViewModel : ObservableObject
             FetchSize = settings.FetchSize;
             ShowColumnTypes = settings.ShowColumnTypes;
             ValueSnippets = settings.ValueSnippets;
+            TableAliases = settings.TableAliases;
+            NoLockHint = settings.NoLockHint;
             DbaHelp = settings.DbaHelp;
             EditorTools = settings.EditorTools;
             HoverInfo = settings.HoverInfo;

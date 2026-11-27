@@ -1545,4 +1545,8 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="TimeToday" xml:space="preserve"><value>Bugün {0}</value></data>
   <data name="TimeYesterday" xml:space="preserve"><value>Dün {0}</value></data>
   <data name="EnvironmentNone" xml:space="preserve"><value>Yok</value></data>
+  <data name="FieldTableAliases" xml:space="preserve"><value>Tablodan sonra alias</value></data>
+  <data name="SettingTableAliasesInfo" xml:space="preserve"><value>FROM veya JOIN sonrasında listeden seçilen tablo ya da view'a, adının kelime baş harflerinden kısa bir alias eklenir (SalesOrderHeader soh); alias ifadede benzersizdir. Tüm veritabanlarında.</value></data>
+  <data name="FieldNoLockHint" xml:space="preserve"><value>Sorgularda WITH (NOLOCK)</value></data>
+  <data name="SettingNoLockHintInfo" xml:space="preserve"><value>SQL Server: SELECT içinde FROM veya JOIN sonrasında seçilen tabloya WITH (NOLOCK) da eklenir. Kilitleri beklemeden okur; bu yüzden commit edilmemiş satırları görebilir, satır atlayabilir ya da iki kez okuyabilir. Read committed snapshot açıksa gerekmez. INSERT, UPDATE, DELETE hedeflerine eklenmez.</value></data>
 </root>

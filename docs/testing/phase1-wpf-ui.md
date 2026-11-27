@@ -855,3 +855,11 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Text boxes elsewhere (history search, query parameters, export, settings) look right: same height as the lists next to them, text not cut off.
 - [ ] Record view (results > record): column names in regular weight, level with their values.
 - [ ] Settings > Sorgu sekmeleri: "Her sorgu sekmesinde (simge)" shows its g's whole.
+
+## Table alias and WITH (NOLOCK)
+- [ ] SQL Server query: type `SELECT * FROM SalesO`, pick SalesOrderHeader from the list: the line reads `FROM Sales.SalesOrderHeader soh WITH (NOLOCK)` with the caret at its end. `soh.` then lists its columns.
+- [ ] `INNER JOIN Customer` from the list: `Customer c WITH (NOLOCK)`; a second table starting with c gets `c1`.
+- [ ] `UPDATE x SET … FROM Orders` from the list: alias only, no NOLOCK. `INSERT INTO`, `UPDATE`, `DELETE FROM` + a table: nothing added.
+- [ ] Oracle / PostgreSQL / SQLite: the alias is added, NOLOCK never.
+- [ ] Picking a table to replace one that already has an alias after it (`FROM Ord|ers o`): nothing added.
+- [ ] Settings > SQL editor: turn off "Sorgularda WITH (NOLOCK)": only the alias comes; turn off "Tablodan sonra alias" too: nothing. Both read their notes in Turkish and English.
