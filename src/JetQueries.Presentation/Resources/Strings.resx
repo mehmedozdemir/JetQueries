@@ -1549,4 +1549,16 @@ Their stored passwords are removed too.</value></data>
   <data name="SettingTableAliasesInfo" xml:space="preserve"><value>A table or view chosen from the list after FROM or JOIN gets a short alias of its word initials (SalesOrderHeader soh), unique in the statement. All databases.</value></data>
   <data name="FieldNoLockHint" xml:space="preserve"><value>WITH (NOLOCK) in queries</value></data>
   <data name="SettingNoLockHintInfo" xml:space="preserve"><value>SQL Server: a table chosen after FROM or JOIN in a SELECT also gets WITH (NOLOCK). It reads without waiting for locks, so it may see uncommitted rows, or skip or repeat rows; with read committed snapshot on, it is not needed. Never added to INSERT, UPDATE or DELETE targets.</value></data>
+  <data name="TabTitleWithConnection" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TabInfoConnection" xml:space="preserve"><value>Connection</value></data>
+  <data name="TabInfoNoConnection" xml:space="preserve"><value>Not connected</value></data>
+  <data name="TabInfoType" xml:space="preserve"><value>Database type</value></data>
+  <data name="TabInfoDatabase" xml:space="preserve"><value>Current database</value></data>
+  <data name="TabInfoUser" xml:space="preserve"><value>User</value></data>
+  <data name="TabInfoIntegrated" xml:space="preserve"><value>Integrated authentication</value></data>
+  <data name="TabInfoAccess" xml:space="preserve"><value>Access</value></data>
+  <data name="TabInfoReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="TabInfoSsh" xml:space="preserve"><value>SSH tunnel</value></data>
+  <data name="TabInfoTransaction" xml:space="preserve"><value>Transaction</value></data>
+  <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Open, not committed</value></data>
 </root>

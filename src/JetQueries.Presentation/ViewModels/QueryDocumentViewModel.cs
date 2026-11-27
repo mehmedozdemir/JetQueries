@@ -36,6 +36,9 @@ public sealed record SessionOption(ConnectionSession Session)
     public string Name => Session.Definition.Name;
 }
 
+/// <summary>A line of a query tab's card: "Server" · "db01".</summary>
+public sealed record TabDetail(string Label, string Value);
+
 /// <summary>A line in the Messages tab.</summary>
 public sealed record QueryMessageLine(string Text, bool IsError);
 
@@ -428,12 +431,12 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>The tab's name: the file name, or "Query N".</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeaderText), nameof(ToolTip))]
+    [NotifyPropertyChangedFor(nameof(HeaderText), nameof(ToolTip), nameof(Details))]
     public partial string Title { get; set; }
 
     /// <summary>The file the query is saved in; null for a query never saved.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ToolTip))]
+    [NotifyPropertyChangedFor(nameof(ToolTip), nameof(HeaderText), nameof(Details))]
     public partial string? FilePath { get; set; }
 
     /// <summary>The text changed since it was opened or saved.</summary>
@@ -441,8 +444,96 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     [NotifyPropertyChangedFor(nameof(HeaderText))]
     public partial bool IsDirty { get; set; }
 
-    /// <summary>The tab header: the name, with a star while there are unsaved changes (as in SSMS).</summary>
-    public string HeaderText => IsDirty ? Title + " *" : Title;
+    /// <summary>
+    /// The tab header: the name, with a star while there are unsaved changes (as in SSMS). A query never saved
+    /// ("Query 3") is prefixed with its connection's name: "Cards · Query 3".
+    /// </summary>
+    public string HeaderText
+    {
+        get
+        {
+            var name = FilePath is null && SelectedSession is { } session && NumberOfTitle(Title) > 0
+                ? string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.TabTitleWithConnection), session.Name, Title)
+                : Title;
+            return IsDirty ? name + " *" : name;
+        }
+    }
+
+    /// <summary>The N of a "Query N" name in the current language; 0 for any other name.</summary>
+    public static int NumberOfTitle(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        var format = Strings.QueryTitle;
+        var prefix = format[..Math.Max(0, format.IndexOf("{0}", StringComparison.Ordinal))];
+        return title.StartsWith(prefix, StringComparison.Ordinal) &&
+               int.TryParse(title.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.CurrentCulture, out var n) ? n : 0;
+    }
+
+    /// <summary>
+    /// What the tab's card (shown when the mouse rests on the tab) lists: the connection, its kind, where it points
+    /// (server, port, service, file, as the provider's connection form names them), the current database, the user,
+    /// read-only, an SSH tunnel and an open transaction (the environment is the card's coloured label). Never a password.
+    /// </summary>
+    public IReadOnlyList<TabDetail> Details
+    {
+        get
+        {
+            if (SelectedSession?.Session is not { } session)
+            {
+                return [new TabDetail(Strings.TabInfoConnection, Strings.TabInfoNoConnection)];
+            }
+
+            var definition = session.Definition;
+            var rows = new List<TabDetail>
+            {
+                new(Strings.TabInfoConnection, definition.Name),
+                new(Strings.TabInfoType, session.Provider.DisplayName),
+            };
+            if (session.Provider is IConnectionSettingsProvider form)
+            {
+                foreach (var setting in form.ConnectionSettings)
+                {
+                    if (setting.Kind is not (ConnectionSettingKind.Text or ConnectionSettingKind.Number or ConnectionSettingKind.FilePath) ||
+                        setting.Key.Equals("database", StringComparison.OrdinalIgnoreCase) ||
+                        setting.Key.EndsWith("Seconds", StringComparison.Ordinal) ||
+                        (setting.VisibleWhen is { } condition &&
+                         !condition.IsMet(definition.Settings, form.ConnectionSettings.FirstOrDefault(s => s.Key == condition.Key)?.DefaultValue)))
+                    {
+                        continue;
+                    }
+
+                    var value = definition.Settings.TryGetValue(setting.Key, out var given) && !string.IsNullOrWhiteSpace(given) ? given.Trim() : setting.DefaultValue;
+                    if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        rows.Add(new(Strings.Find("Setting_" + setting.Key) ?? setting.DisplayName, value));
+                    }
+                }
+            }
+
+            if (SelectedDatabase is { Length: > 0 } database)
+            {
+                rows.Add(new(Strings.TabInfoDatabase, database));
+            }
+
+            rows.Add(new(Strings.TabInfoUser, definition.UserName is { Length: > 0 } user ? user : Strings.TabInfoIntegrated));
+            if (definition.IsReadOnly)
+            {
+                rows.Add(new(Strings.TabInfoAccess, Strings.TabInfoReadOnly));
+            }
+
+            if (definition.Ssh is { } ssh)
+            {
+                rows.Add(new(Strings.TabInfoSsh, ssh.UserName + "@" + ssh.Host + (ssh.Port == 22 ? string.Empty : ":" + ssh.Port.ToString(CultureInfo.InvariantCulture))));
+            }
+
+            if (HasOpenTransaction)
+            {
+                rows.Add(new(Strings.TabInfoTransaction, Strings.TabInfoTransactionOpen));
+            }
+
+            return rows;
+        }
+    }
 
     /// <summary>The tab's tool tip: the file's full path (or the name), then the connection and its database.</summary>
     public string ToolTip => SelectedSession is { } session
@@ -496,7 +587,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand))]
-    [NotifyPropertyChangedFor(nameof(LanguageService), nameof(ToolTip), nameof(Environment), nameof(EnvironmentName), nameof(IsMarkedEnvironment), nameof(EnvironmentFrameTip))]
+    [NotifyPropertyChangedFor(nameof(LanguageService), nameof(ToolTip), nameof(HeaderText), nameof(Details), nameof(Environment), nameof(EnvironmentName), nameof(IsMarkedEnvironment), nameof(EnvironmentFrameTip))]
     public partial SessionOption? SelectedSession { get; set; }
 
     /// <summary>The environment of the tab's connection (drawn on the tab and above the editor); null with no connection.</summary>
@@ -547,7 +638,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// the window. Choosing another one switches the window's connection, as SSMS's database selector does.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ToolTip))]
+    [NotifyPropertyChangedFor(nameof(ToolTip), nameof(Details))]
     public partial string? SelectedDatabase { get; set; }
 
     /// <summary>Whether the connection can switch databases (SQLite cannot).</summary>
@@ -1237,7 +1328,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// <summary>A transaction with changes is open on the tab's connection (also one the user began in SQL).</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CommitCommand), nameof(RollbackCommand))]
-    [NotifyPropertyChangedFor(nameof(ShowTransactionButtons), nameof(CanChangeSession))]
+    [NotifyPropertyChangedFor(nameof(ShowTransactionButtons), nameof(CanChangeSession), nameof(Details))]
     public partial bool HasOpenTransaction { get; set; }
 
     /// <summary>"Auto-commit" or "Manual commit", for the toggle.</summary>
