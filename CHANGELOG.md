@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Join conditions in IntelliSense: right after a join's `ON` (or an `AND`/`OR` of it) the list starts with the conditions that likely link the joined table to the tables before it, nearest table first, e.g. `ko.TCKIMLIKNO = k.TCKIMLIKNO`. Without foreign keys in the metadata, a link is a column of the same name and kind of value in both tables (not a bare `Id`, a date, a flag or a large object), or a column named after the other table (`CardId`, `Card_ID`) matching that table's single-column primary key; keys come first. Pairs already written are left out. All databases.
 - Sequences in IntelliSense where a value goes (`VALUES (`, `SELECT`, `SET x =`, after an operator or comma), once a letter is typed: Oracle inserts `SEQ_ORDERS.NEXTVAL`, PostgreSQL `nextval('orders_id_seq')`. Never in table lists.
 - Oracle: `seq_orders.` (also `app.seq_orders.`) offers NEXTVAL and CURRVAL; Ctrl+Click on `seq_orders.NEXTVAL` opens the sequence.
 - A query tab never saved is named after its connection: "Kartlar · Sorgu 3" (files and library queries keep their own names; long names end in "…").
@@ -19,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- A column chosen in a join's `ON` condition (or an `AND`/`OR` of it) no longer gets ` = N''` / ` = ''`: those compare columns with columns. WHERE, HAVING and SET keep it.
 - Connection editor: every box lines up on two equal columns (the name and the environment have rows of their own, so all four environment choices fit), text starts the same distance inside text boxes and lists, and the "no credential store" note sits right under "save password".
 - Record view: column names in regular weight on the same line as their values.
 - Segmented switches (Settings, connection editor) no longer cut off letters such as g and ş at larger font sizes.

@@ -878,3 +878,10 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Oracle: Ctrl+Click on `SEQ_NAME` in `SEQ_NAME.NEXTVAL` opens the sequence's details.
 - [ ] `SELECT * FROM S…` does not list sequences; `VALUES (` with nothing typed shows no sequences.
 - [ ] PostgreSQL: in `VALUES (` typing a sequence's first letters offers it; choosing it writes `nextval('name_seq')`.
+
+## Join conditions
+- [ ] SQL Server: `SELECT * FROM A a INNER JOIN B b ON ` + a column of b from the list: nothing is added after it (no `= N''`). After `WHERE` the same column still gets `= N''` with the caret between the quotes.
+- [ ] Type `FROM <table> x JOIN <table2> y ON ` (space after ON): the list starts with conditions (`y.Col = x.Col`), keys first; choosing one writes it whole.
+- [ ] Same with `WITH (NOLOCK)` after the tables (the alias feature adds it) and with a third JOIN: conditions to the nearest table come first.
+- [ ] After `ON y.A = x.A AND ` the written pair is not offered again. After `WHERE` or `ON y.A = ` no conditions are offered.
+- [ ] Oracle / PostgreSQL: the same on two tables sharing a column name.

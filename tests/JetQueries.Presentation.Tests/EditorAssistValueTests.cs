@@ -19,7 +19,7 @@ public sealed class EditorAssistValueTests
     [InlineData("SELECT * FROM Cards WHERE |CardNo", "varchar(19)", " = ''")]
     [InlineData("SELECT * FROM Cards c WHERE c.Id > 3 AND c.|Name", "nvarchar(50) · c", " = N''")]
     [InlineData("SELECT * FROM Cards WHERE Id = 1 OR (|City", "nvarchar(40)", " = N''")]
-    [InlineData("SELECT * FROM A a JOIN B b ON |b.Code", "char(3)", " = ''")]
+    [InlineData("SELECT * FROM A a JOIN B b ON b.Id = a.Id WHERE a.Ok = 1 AND |b.Code", "char(3)", " = ''")]
     [InlineData("SELECT * FROM Cards WHERE |IssuedAt", "datetime2(7)", " = ''")]
     [InlineData("SELECT * FROM Cards WHERE |Id2", "uniqueidentifier", " = ''")]
     [InlineData("UPDATE Cards SET |Name", "nvarchar(50)", " = N''")]
@@ -51,6 +51,10 @@ public sealed class EditorAssistValueTests
     [InlineData("INSERT INTO Cards (Id, |Name", "nvarchar(50)")]
     [InlineData("SELECT * FROM Cards WHERE Note = 'x AND |Name", "nvarchar(50)")]
     [InlineData("SELECT * FROM Cards WHERE |Name = 'a'", "nvarchar(50)")]
+    [InlineData("SELECT * FROM A a JOIN B b ON |b.Code", "char(3)")]
+    [InlineData("SELECT * FROM A a\n    INNER JOIN B b WITH (NOLOCK) on |b.Code", "nvarchar(11)")]
+    [InlineData("SELECT * FROM A a JOIN B b ON b.Id = a.Id AND |b.Code", "char(3)")]
+    [InlineData("SELECT * FROM A a JOIN B b ON (b.Id = a.Id OR |b.Code", "char(3)")]
     public void Elsewhere_or_for_other_types_nothing_is_added(string sql, string type)
     {
         var text = sql.Replace("|", string.Empty, StringComparison.Ordinal);

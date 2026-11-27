@@ -75,6 +75,8 @@ internal static class SqlCompletionEngine
 {
     private const int MaxItems = 400;
 
+    private static readonly string[] KeySuffixes = ["ID", "_ID"];
+
     private static readonly DatabaseObjectKinds TableKinds = DatabaseObjectKinds.Table | DatabaseObjectKinds.View;
 
     private static readonly HashSet<string> StatementOwners = new(StringComparer.OrdinalIgnoreCase) { "SELECT", "UPDATE", "DELETE", "INSERT", "MERGE" };
@@ -190,6 +192,9 @@ internal static class SqlCompletionEngine
                                  (previousKind == SqlTokenKind.Keyword && ExpressionIntroducers.Contains(previous)));
 
         var items = new List<CompletionItem>();
+
+        // Right after a join's ON (or an AND of it): the conditions that link the joined table to the ones before it.
+        var joins = expectsExpression ? await JoinConditionsAsync(context, scope, before).ConfigureAwait(false) : [];
         if (expectsExpression)
         {
             foreach (var (name, detail) in dialect.LocalSymbols(text, offset))
@@ -273,7 +278,285 @@ internal static class SqlCompletionEngine
             }
         }
 
-        return Sorted(items);
+        return joins.Count == 0 ? Sorted(items) : [.. joins, .. Sorted(items).Take(MaxItems - joins.Count)];
+    }
+
+    /// <summary>
+    /// After "JOIN t x ON" (or an AND of that ON): "x.col = y.col" for each likely link between the joined table and
+    /// each table before it, best first. Without foreign keys in the metadata, a link is a column of the same name
+    /// and kind of value in both (not a plain "Id", a date or a flag), or a column named after the other table
+    /// ("CardId", "Card_ID") matching that table's single-column primary key. Pairs already written are left out.
+    /// </summary>
+    private static async Task<List<CompletionItem>> JoinConditionsAsync(Context context, Scope scope, int before)
+    {
+        const int MaxJoins = 30;
+        var result = new List<CompletionItem>();
+        if (context.Document.Metadata is not { } metadata || before < 0 || JoinOf(context, before) is not { } join)
+        {
+            return result;
+        }
+
+        var joinedAt = scope.Tables.FindIndex(t => t.Alias == join.Table.Alias && t.Parts.SequenceEqual(join.Table.Parts));
+        if (joinedAt <= 0)
+        {
+            return result;
+        }
+
+        var dialect = context.Dialect;
+        var joined = scope.Tables[joinedAt];
+        var joinedColumns = await metadata.GetColumnsAsync(dialect.ToName(context.Document, joined.Parts), context.CancellationToken).ConfigureAwait(false);
+        if (joinedColumns.Count == 0)
+        {
+            return result;
+        }
+
+        var candidates = new List<(int Rank, int Distance, int Ordinal, string Label, string Detail)>();
+        for (var t = joinedAt - 1; t >= 0; t--)
+        {
+            var other = scope.Tables[t];
+            var otherColumns = await metadata.GetColumnsAsync(dialect.ToName(context.Document, other.Parts), context.CancellationToken).ConfigureAwait(false);
+            var detail = joined.Parts[^1] + " ↔ " + other.Parts[^1];
+            foreach (var (mine, theirs, rank) in Links(joined.Parts[^1], joinedColumns, other.Parts[^1], otherColumns))
+            {
+                var left = Qualified(dialect, joined, mine.Name);
+                var right = Qualified(dialect, other, theirs.Name);
+                if (!join.Written.Contains(left) && !join.Written.Contains(right))
+                {
+                    candidates.Add((rank, joinedAt - t, mine.Ordinal, left + " = " + right, detail));
+                }
+            }
+        }
+
+        foreach (var candidate in candidates.OrderBy(static c => c.Rank).ThenBy(static c => c.Distance).ThenBy(static c => c.Ordinal).Take(MaxJoins))
+        {
+            context.Add(result, candidate.Label, CompletionItemKind.Snippet, candidate.Detail, quote: false);
+        }
+
+        return result;
+    }
+
+    private static string Qualified(SqlDialect dialect, TableReference table, string column) =>
+        (table.Alias is { } alias ? dialect.QuoteIfNeeded(alias) : dialect.QuoteIfNeeded(table.Parts[^1])) + "." + dialect.QuoteIfNeeded(column);
+
+    /// <summary>The likely links between two tables' columns: rank 0 for keys, 1 for other columns of the same name.</summary>
+    private static IEnumerable<(ColumnInfo Mine, ColumnInfo Theirs, int Rank)> Links(
+        string myTable, IReadOnlyList<ColumnInfo> mine, string theirTable, IReadOnlyList<ColumnInfo> theirs)
+    {
+        var seen = new HashSet<(string, string)>();
+        foreach (var column in mine)
+        {
+            var family = ValueFamily(column.DataType);
+            if (family is null)
+            {
+                continue;
+            }
+
+            // "CardId" here, the single primary key of Card(s) there — and the other way round.
+            if (SinglePrimaryKey(theirs) is { } theirKey && ValueFamily(theirKey.DataType) == family && NamedAfter(column.Name, theirTable) &&
+                seen.Add((column.Name, theirKey.Name)))
+            {
+                yield return (column, theirKey, 0);
+            }
+
+            if (column.IsPrimaryKey && SinglePrimaryKey(mine) is not null)
+            {
+                foreach (var their in theirs)
+                {
+                    if (ValueFamily(their.DataType) == family && NamedAfter(their.Name, myTable) && seen.Add((column.Name, their.Name)))
+                    {
+                        yield return (column, their, 0);
+                    }
+                }
+            }
+
+            // The same name on both sides, the same kind of value; a bare "Id" is each table's own key.
+            if (column.Name.Equals("ID", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var their in theirs)
+            {
+                if (their.Name.Equals(column.Name, StringComparison.OrdinalIgnoreCase) && ValueFamily(their.DataType) == family &&
+                    seen.Add((column.Name, their.Name)))
+                {
+                    yield return (column, their, column.IsPrimaryKey || their.IsPrimaryKey ? 0 : 1);
+                }
+            }
+        }
+    }
+
+    private static ColumnInfo? SinglePrimaryKey(IReadOnlyList<ColumnInfo> columns)
+    {
+        ColumnInfo? key = null;
+        foreach (var column in columns)
+        {
+            if (column.IsPrimaryKey)
+            {
+                if (key is not null)
+                {
+                    return null;
+                }
+
+                key = column;
+            }
+        }
+
+        return key;
+    }
+
+    // "CardId", "Card_ID", "CardsId" for the table Cards (or Card).
+    private static bool NamedAfter(string column, string table)
+    {
+        string[] names = table.Length > 1 && table.EndsWith('s') ? [table, table[..^1]] : [table];
+        foreach (var name in names)
+        {
+            foreach (var suffix in KeySuffixes)
+            {
+                if (column.Length == name.Length + suffix.Length &&
+                    column.StartsWith(name, StringComparison.OrdinalIgnoreCase) &&
+                    column.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The kind of value a type holds, for matching keys; null for types that do not link tables (dates, flags, large objects).</summary>
+    private static string? ValueFamily(string dataType)
+    {
+        var type = dataType.Trim().ToUpperInvariant();
+        var paren = type.IndexOf('(', StringComparison.Ordinal);
+        var name = (paren < 0 ? type : type[..paren]).Trim();
+        if (name is "TEXT" or "NTEXT" or "CLOB" or "NCLOB" or "XML" or "JSON" or "JSONB" or "IMAGE" or "BLOB" ||
+            name.Contains("DATE", StringComparison.Ordinal) || name.Contains("TIME", StringComparison.Ordinal) ||
+            name is "BIT" or "BOOL" or "BOOLEAN" or "INTERVAL" || name.Contains("BINARY", StringComparison.Ordinal) || name.Contains("RAW", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        if (name.Contains("CHAR", StringComparison.Ordinal) || name is "STRING" or "CITEXT" or "SYSNAME" or "NAME")
+        {
+            return "text";
+        }
+
+        if (name.Contains("INT", StringComparison.Ordinal) || name is "NUMBER" or "NUMERIC" or "DECIMAL" or "DEC" or "MONEY" or "SMALLMONEY" or "REAL" or "FLOAT" or "DOUBLE PRECISION" ||
+            name.StartsWith("SERIAL", StringComparison.Ordinal) || name.EndsWith("SERIAL", StringComparison.Ordinal))
+        {
+            return "number";
+        }
+
+        return name is "UNIQUEIDENTIFIER" or "UUID" ? "uuid" : name;
+    }
+
+    /// <summary>
+    /// The join whose condition the caret is in, when the word before it is that join's ON or an AND of it: the
+    /// joined table, and the "alias.column" names the condition already compares.
+    /// </summary>
+    private static (TableReference Table, HashSet<string> Written)? JoinOf(Context context, int before)
+    {
+        if (!(context.IsWord(before, "ON") || context.IsWord(before, "AND") || context.IsWord(before, "OR")))
+        {
+            return null;
+        }
+
+        // Back to ON over AND/OR and parentheses of the condition.
+        var on = -1;
+        var depth = 0;
+        for (var i = before; i >= 0; i--)
+        {
+            var value = context.Text(i);
+            if (value == ")")
+            {
+                depth++;
+            }
+            else if (value == "(")
+            {
+                if (depth == 0)
+                {
+                    continue;
+                }
+
+                depth--;
+            }
+            else if (depth == 0 && context.Tokens[i].Kind == SqlTokenKind.Keyword)
+            {
+                if (context.IsWord(i, "ON"))
+                {
+                    on = i;
+                    break;
+                }
+
+                if (i != before && !(context.IsWord(i, "AND") || context.IsWord(i, "OR") || context.IsWord(i, "NOT") || context.IsWord(i, "IS") || context.IsWord(i, "NULL")))
+                {
+                    return null;
+                }
+
+                if (i == before && !(context.IsWord(i, "AND") || context.IsWord(i, "OR")))
+                {
+                    return null;
+                }
+            }
+            else if (depth == 0 && value == ";")
+            {
+                return null;
+            }
+        }
+
+        if (on < 0)
+        {
+            return null;
+        }
+
+        // The table after the nearest JOIN before ON, over table hints: "JOIN t x WITH (NOLOCK) ON".
+        depth = 0;
+        for (var i = on - 1; i >= 0; i--)
+        {
+            if (context.Is(i, ")"))
+            {
+                depth++;
+                continue;
+            }
+
+            if (depth > 0)
+            {
+                if (context.Is(i, "("))
+                {
+                    depth--;
+                }
+
+                continue;
+            }
+
+            if (context.IsWord(i, "JOIN"))
+            {
+                if (Scope.ReadTable(context, i + 1, out _) is not { } table)
+                {
+                    return null;
+                }
+
+                var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (var j = on + 1; j + 2 <= before; j++)
+                {
+                    if (IsWordKind(context.Tokens[j].Kind) && context.Is(j + 1, ".") && IsWordKind(context.Tokens[j + 2].Kind))
+                    {
+                        written.Add(context.Dialect.QuoteIfNeeded(context.Name(j)) + "." + context.Dialect.QuoteIfNeeded(context.Name(j + 2)));
+                    }
+                }
+
+                return (table, written);
+            }
+
+            if (context.Text(i) is ";" or "(" || context.IsWord(i, "SELECT") || context.IsWord(i, "WHERE"))
+            {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -791,7 +1074,7 @@ internal static class SqlCompletionEngine
         private static bool IsInsertSelect(Context context, int owner, int index) => context.IsWord(owner, "INSERT") && context.IsWord(index, "SELECT");
 
         /// <summary>Reads "name[.name…] [AS] [alias]" starting at <paramref name="index"/>.</summary>
-        private static TableReference? ReadTable(Context context, int index, out int next)
+        public static TableReference? ReadTable(Context context, int index, out int next)
         {
             var tokens = context.Tokens;
             var parts = new List<string>();
