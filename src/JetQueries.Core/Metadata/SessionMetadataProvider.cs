@@ -16,7 +16,7 @@ namespace JetQueries.Core.Metadata;
 /// (PostgreSQL), another database's objects are read on a connection to it, and carry its name, so that
 /// what is opened from them (details, definitions) goes to the same database.
 /// </param>
-public sealed class SessionMetadataProvider(ConnectionSession session, IMetadataService metadata, string? database = null) : IMetadataProvider, IRoutineMetadataProvider, IMetadataPreloader
+public sealed class SessionMetadataProvider(ConnectionSession session, IMetadataService metadata, string? database = null) : IMetadataProvider, IRoutineMetadataProvider, IMetadataPreloader, IForeignKeyMetadataProvider
 {
     /// <inheritdoc />
     public async IAsyncEnumerable<DatabaseObject> GetObjectsAsync(
@@ -46,6 +46,14 @@ public sealed class SessionMetadataProvider(ConnectionSession session, IMetadata
         var other = await session.OtherMetadataDatabaseAsync(database, cancellationToken).ConfigureAwait(false);
         return await metadata.PreloadColumnsAsync(session, other is null || schema is null ? schema : Local(schema), lookupName, cancellationToken, database)
             .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var other = await session.OtherMetadataDatabaseAsync(database, cancellationToken).ConfigureAwait(false);
+        return await metadata.GetForeignKeysAsync(session, other is null ? table : table with { Database = null }, cancellationToken, database).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

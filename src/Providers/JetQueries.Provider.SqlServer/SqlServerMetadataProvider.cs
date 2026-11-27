@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using JetQueries.Providers.Metadata;
 using JetQueries.Sdk;
 using Microsoft.Data.SqlClient;
 
@@ -15,7 +16,7 @@ namespace JetQueries.Provider.SqlServer;
 /// Naming convention of the objects returned: a database is <c>(null, null, database)</c>, a schema is
 /// <c>(database, null, schema)</c>, everything else is <c>(database, schema, name)</c>.
 /// </remarks>
-internal sealed partial class SqlServerMetadataProvider(SqlConnection connection) : IMetadataProvider, IObjectDetailsProvider, IBulkColumnMetadataProvider
+internal sealed partial class SqlServerMetadataProvider(SqlConnection connection) : IMetadataProvider, IObjectDetailsProvider, IBulkColumnMetadataProvider, IForeignKeyMetadataProvider
 {
     // sys.objects.type codes per kind. Literals chosen here, never user input.
     private static readonly (DatabaseObjectKinds Kind, string[] Types)[] ObjectTypes =
@@ -284,6 +285,41 @@ internal sealed partial class SqlServerMetadataProvider(SqlConnection connection
 
         script.AppendLine(");");
         return script.ToString();
+    }
+
+    /// <summary>The table's foreign keys and those referring to it, from sys.foreign_keys, in one query.</summary>
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var p = SqlServerNames.CatalogPrefix(table.Database);
+        var sql = $"""
+            DECLARE @id int = OBJECT_ID(@name);
+            SELECT fk.name, ps.name, po.name, pc.name, rs.name, ro.name, rc.name
+            FROM {p}sys.foreign_keys fk
+            JOIN {p}sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+            JOIN {p}sys.objects po ON po.object_id = fk.parent_object_id
+            JOIN {p}sys.schemas ps ON ps.schema_id = po.schema_id
+            JOIN {p}sys.objects ro ON ro.object_id = fk.referenced_object_id
+            JOIN {p}sys.schemas rs ON rs.schema_id = ro.schema_id
+            JOIN {p}sys.columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+            JOIN {p}sys.columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+            WHERE @id IS NOT NULL AND (fk.parent_object_id = @id OR fk.referenced_object_id = @id)
+            ORDER BY fk.object_id, fkc.constraint_column_id;
+            """;
+
+        var keys = new ForeignKeyRows();
+        await foreach (var (name, child, column, parent, referenced) in QueryAsync(
+                           sql,
+                           "@name",
+                           SqlServerNames.Quote(table),
+                           r => (r.GetString(0), new DatabaseObjectName(table.Database, r.GetString(1), r.GetString(2)), r.GetString(3),
+                                 new DatabaseObjectName(table.Database, r.GetString(4), r.GetString(5)), r.GetString(6)),
+                           cancellationToken).ConfigureAwait(false))
+        {
+            keys.Add(name, child, column, parent, referenced);
+        }
+
+        return keys.Keys;
     }
 
     /// <summary>The query listing objects of the requested kinds in one schema, or null when no kind applies.</summary>

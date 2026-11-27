@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using JetQueries.Provider.Oracle.Language;
+using JetQueries.Providers.Metadata;
 using JetQueries.Sdk;
 using Oracle.ManagedDataAccess.Client;
 
@@ -17,7 +18,7 @@ namespace JetQueries.Provider.Oracle;
 /// Naming convention of the objects returned: a schema is <c>(null, null, SCHEMA)</c>, everything else is
 /// <c>(null, SCHEMA, NAME)</c>, with names as the dictionary stores them (upper case unless created quoted).
 /// </remarks>
-internal sealed partial class OracleMetadataProvider(OracleConnection connection) : IMetadataProvider, IBulkColumnMetadataProvider
+internal sealed partial class OracleMetadataProvider(OracleConnection connection) : IMetadataProvider, IBulkColumnMetadataProvider, IForeignKeyMetadataProvider
 {
     // ALL_OBJECTS.OBJECT_TYPE per kind. Literals chosen here, never user input.
     private static readonly (DatabaseObjectKinds Kind, string Type)[] ObjectTypes =
@@ -299,6 +300,44 @@ internal sealed partial class OracleMetadataProvider(OracleConnection connection
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// The table's foreign keys and those of other tables referring to it (to a primary or unique key), from
+    /// ALL_CONSTRAINTS: the two directions are read as two branches so that each uses the dictionary's indexes.
+    /// </summary>
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        const string Columns = """
+            SELECT k.owner, k.constraint_name, k.table_name, kc.column_name, r.owner AS r_owner, r.table_name AS r_table, rc.column_name AS r_column, kc.position
+            FROM all_constraints k
+            JOIN all_cons_columns kc ON kc.owner = k.owner AND kc.constraint_name = k.constraint_name
+            JOIN all_constraints r ON r.owner = k.r_owner AND r.constraint_name = k.r_constraint_name
+            JOIN all_cons_columns rc ON rc.owner = r.owner AND rc.constraint_name = r.constraint_name AND rc.position = kc.position
+            WHERE k.constraint_type = 'R'
+            """;
+        const string Sql = $"""
+            SELECT * FROM (
+              {Columns} AND k.owner = NVL(:owner, SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')) AND k.table_name = :name
+              UNION ALL
+              {Columns} AND k.r_owner = NVL(:owner, SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')) AND r.table_name = :name
+                        AND NOT (k.owner = r.owner AND k.table_name = r.table_name))
+            ORDER BY owner, constraint_name, position
+            """;
+
+        var keys = new ForeignKeyRows();
+        await foreach (var (name, child, column, parent, referenced) in QueryAsync(
+                           Sql,
+                           [("owner", table.Schema), ("name", table.Name)],
+                           static r => (r.GetString(1), new DatabaseObjectName(null, r.GetString(0), r.GetString(2)), r.GetString(3),
+                                        new DatabaseObjectName(null, r.GetString(4), r.GetString(5)), r.GetString(6)),
+                           cancellationToken).ConfigureAwait(false))
+        {
+            keys.Add(name, child, column, parent, referenced);
+        }
+
+        return keys.Keys;
     }
 
     private static int? ToInt(OracleDataReader reader, int ordinal) =>

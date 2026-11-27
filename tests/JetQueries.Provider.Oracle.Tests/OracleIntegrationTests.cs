@@ -245,6 +245,51 @@ public sealed class OracleIntegrationTests(OracleFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task Foreign_keys_are_read_both_ways_with_their_columns_in_order()
+    {
+        await using var connection = await OpenAsync();
+        string[] setup =
+        [
+            "CREATE TABLE fk_musteri (id NUMBER(9) PRIMARY KEY)",
+            "CREATE TABLE fk_siparis (id NUMBER(9), bolge CHAR(2), alici NUMBER(9) NOT NULL CONSTRAINT fk_siparis_musteri REFERENCES fk_musteri (id), CONSTRAINT fk_siparis_pk PRIMARY KEY (id, bolge))",
+            "CREATE TABLE fk_kalem (no NUMBER(9) PRIMARY KEY, bolge CHAR(2) NOT NULL, siparis_id NUMBER(9) NOT NULL, CONSTRAINT fk_kalem_siparis FOREIGN KEY (siparis_id, bolge) REFERENCES fk_siparis (id, bolge))",
+        ];
+        foreach (var sql in setup)
+        {
+            await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest(sql), Token));
+        }
+
+        try
+        {
+            var user = fixture.Credential.UserName!.ToUpperInvariant();
+            var foreign = Assert.IsAssignableFrom<IForeignKeyMetadataProvider>(connection.Metadata);
+
+            // Without a schema: the current one.
+            var keys = await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, null, "FK_SIPARIS"), Token);
+
+            Assert.Equal(2, keys.Count);
+            var own = Assert.Single(keys, static k => k.Name == "FK_SIPARIS_MUSTERI");
+            Assert.Equal(new DatabaseObjectName(null, user, "FK_SIPARIS"), own.Table);
+            Assert.Equal(["ALICI"], own.Columns);
+            Assert.Equal(new DatabaseObjectName(null, user, "FK_MUSTERI"), own.ReferencedTable);
+            Assert.Equal(["ID"], own.ReferencedColumns);
+            var referring = Assert.Single(keys, static k => k.Name == "FK_KALEM_SIPARIS");
+            Assert.Equal(new DatabaseObjectName(null, user, "FK_KALEM"), referring.Table);
+            Assert.Equal(["SIPARIS_ID", "BOLGE"], referring.Columns);
+            Assert.Equal(["ID", "BOLGE"], referring.ReferencedColumns);
+
+            Assert.Equal(2, (await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, user, "FK_SIPARIS"), Token)).Count);
+        }
+        finally
+        {
+            foreach (var table in (string[])["fk_kalem", "fk_siparis", "fk_musteri"])
+            {
+                await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("DROP TABLE " + table + " PURGE"), Token));
+            }
+        }
+    }
+
+    [Fact]
     public async Task Metadata_walks_schemas_objects_columns_and_definitions()
     {
         await using var connection = await OpenAsync();
