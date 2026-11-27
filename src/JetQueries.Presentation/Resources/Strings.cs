@@ -508,6 +508,10 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string SettingNoLockHintInfo => Get(nameof(SettingNoLockHintInfo));
+    public static string FieldNoLockHint => Get(nameof(FieldNoLockHint));
+    public static string SettingTableAliasesInfo => Get(nameof(SettingTableAliasesInfo));
+    public static string FieldTableAliases => Get(nameof(FieldTableAliases));
     public static string EnvironmentNone => Get(nameof(EnvironmentNone));
     public static string TimeYesterday => Get(nameof(TimeYesterday));
     public static string TimeToday => Get(nameof(TimeToday));

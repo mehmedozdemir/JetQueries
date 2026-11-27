@@ -7,8 +7,11 @@ namespace JetQueries.Provider.SqlServer.Language;
 /// Language service for T-SQL: colouring and completion. Both work on tokens, not on a parse tree, because the
 /// text being typed is almost never a complete statement.
 /// </summary>
-internal sealed class TSqlLanguageService : ISqlLanguageService, ISqlMetadataWarmUp, ISqlFormatter, ISignatureHelpProvider
+internal sealed class TSqlLanguageService : ISqlLanguageService, ISqlMetadataWarmUp, ISqlFormatter, ISignatureHelpProvider, INoLockHintProvider
 {
+    /// <inheritdoc />
+    public string NoLockHint => "WITH (NOLOCK)";
+
     /// <inheritdoc />
     public string Format(string sql, SqlFormatOptions options) => SqlLayout.Format(sql, TSqlLexer.Tokenize, options);
 

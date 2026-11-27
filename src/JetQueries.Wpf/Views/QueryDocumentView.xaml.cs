@@ -38,7 +38,12 @@ public partial class QueryDocumentView : UserControl
         Editor.HoverSource = (text, offset, token) => Services.AppearanceService.HoverInfo && DataContext is QueryDocumentViewModel viewModel
             ? viewModel.HoverAsync(text, offset, token)
             : Task.FromResult<SqlHoverInfo?>(null);
-        Editor.CompletionSuffix = (text, start, end, item) => Services.AppearanceService.ValueSnippets ? ValueSnippet.After(text, start, end, item) : null;
+        // A table after FROM or JOIN: its alias, and in a query the provider's no-lock hint (WITH (NOLOCK)).
+        Editor.CompletionSuffix = (text, start, end, item) => item.Kind is CompletionItemKind.Table or CompletionItemKind.View
+            ? TableSnippet.After(
+                text, start, end, item, Services.AppearanceService.TableAliases,
+                Services.AppearanceService.NoLockHint && DataContext is QueryDocumentViewModel { LanguageService: INoLockHintProvider hint } ? hint.NoLockHint : null)
+            : Services.AppearanceService.ValueSnippets ? ValueSnippet.After(text, start, end, item) : null;
         Editor.NavigationRequested += (_, offset) =>
         {
             if (DataContext is QueryDocumentViewModel viewModel)

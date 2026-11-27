@@ -1545,4 +1545,8 @@ Their stored passwords are removed too.</value></data>
   <data name="TimeToday" xml:space="preserve"><value>Today {0}</value></data>
   <data name="TimeYesterday" xml:space="preserve"><value>Yesterday {0}</value></data>
   <data name="EnvironmentNone" xml:space="preserve"><value>None</value></data>
+  <data name="FieldTableAliases" xml:space="preserve"><value>Alias after a table</value></data>
+  <data name="SettingTableAliasesInfo" xml:space="preserve"><value>A table or view chosen from the list after FROM or JOIN gets a short alias of its word initials (SalesOrderHeader soh), unique in the statement. All databases.</value></data>
+  <data name="FieldNoLockHint" xml:space="preserve"><value>WITH (NOLOCK) in queries</value></data>
+  <data name="SettingNoLockHintInfo" xml:space="preserve"><value>SQL Server: a table chosen after FROM or JOIN in a SELECT also gets WITH (NOLOCK). It reads without waiting for locks, so it may see uncommitted rows, or skip or repeat rows; with read committed snapshot on, it is not needed. Never added to INSERT, UPDATE or DELETE targets.</value></data>
 </root>

@@ -162,6 +162,18 @@ public sealed record CompletionItem(string Label, CompletionItemKind Kind, TextS
 }
 
 /// <summary>
+/// Optional for an <see cref="ISqlLanguageService"/>: the table hint that reads a table without waiting for locks
+/// (SQL Server's <c>WITH (NOLOCK)</c>). When the user turns it on, the editor adds it after a table or view chosen
+/// from the completion list in a query's FROM or JOIN.
+/// </summary>
+/// <remarks>Preview contract: may change until SDK 1.0.</remarks>
+public interface INoLockHintProvider
+{
+    /// <summary>The hint as written after the table and its alias, for example <c>WITH (NOLOCK)</c>.</summary>
+    string NoLockHint { get; }
+}
+
+/// <summary>
 /// Optional for an <see cref="ISqlLanguageService"/>: the parameters of the call the caret is in (signature
 /// help), with the one being typed highlighted.
 /// </summary>

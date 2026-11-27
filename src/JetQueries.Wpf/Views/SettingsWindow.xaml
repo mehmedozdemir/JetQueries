@@ -281,6 +281,26 @@
                                 </Border>
                                 <Border Style="{StaticResource Settings.Row}">
                                     <DockPanel>
+                                        <CheckBox x:Name="TableAliasesSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="24,0,0,0" VerticalAlignment="Center"
+                                                  IsChecked="{Binding TableAliases}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static res:Strings.FieldTableAliases}" Style="{StaticResource Settings.RowTitle}" />
+                                            <TextBlock Text="{x:Static res:Strings.SettingTableAliasesInfo}" Style="{StaticResource Settings.RowInfo}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource Settings.Row}">
+                                    <DockPanel>
+                                        <CheckBox x:Name="NoLockHintSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="24,0,0,0" VerticalAlignment="Center"
+                                                  IsChecked="{Binding NoLockHint}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static res:Strings.FieldNoLockHint}" Style="{StaticResource Settings.RowTitle}" />
+                                            <TextBlock Text="{x:Static res:Strings.SettingNoLockHintInfo}" Style="{StaticResource Settings.RowInfo}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource Settings.Row}">
+                                    <DockPanel>
                                         <CheckBox x:Name="HoverInfoSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="24,0,0,0" VerticalAlignment="Center"
                                                   IsChecked="{Binding HoverInfo}" />
                                         <StackPanel>

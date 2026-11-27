@@ -55,6 +55,12 @@ public sealed class AppearanceService : IAppearanceService
     /// <summary>Whether the editor adds = '' after a text column in a condition (Settings, SQL editor).</summary>
     public static bool ValueSnippets { get; private set; } = true;
 
+    /// <summary>Whether the editor adds an alias after a table chosen in FROM or JOIN (Settings, SQL editor).</summary>
+    public static bool TableAliases { get; private set; } = true;
+
+    /// <summary>Whether the editor adds the provider's no-lock hint after a table chosen in a query (Settings, SQL editor).</summary>
+    public static bool NoLockHint { get; private set; } = true;
+
     /// <summary>Whether the editor shows a table's or column's details on hover.</summary>
     public static bool HoverInfo { get; private set; } = true;
 
@@ -88,6 +94,8 @@ public sealed class AppearanceService : IAppearanceService
         GridScale = settings.GridFontSize / 13;
         ShowColumnTypes = settings.ShowColumnTypes;
         ValueSnippets = settings.ValueSnippets;
+        TableAliases = settings.TableAliases;
+        NoLockHint = settings.NoLockHint;
         HoverInfo = settings.HoverInfo;
 
         // Density: UiKit's control sizes, then the application's own, on the same five-level scale.
