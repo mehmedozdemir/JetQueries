@@ -871,3 +871,10 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Rest the mouse on a query tab: the card shows the name (and file path), the environment label in its colour (production red, test amber), Bağlantı, Veritabanı türü, Sunucu (Port, Servis adı / TNS adı for Oracle, Veritabanı dosyası for SQLite), Geçerli veritabanı, Kullanıcı; Erişim: Salt okunur for a read-only connection; SSH tüneli when used. No password anywhere.
 - [ ] Change the database in the toolbar, or begin a transaction in manual commit: the card follows ("Transaction: Açık, commit edilmedi").
 - [ ] Object details, DBA screens and key tabs keep their one-line tool tip. Check light and dark themes.
+
+## Sequences in IntelliSense
+- [ ] Oracle: `INSERT INTO <table> (ID, …) VALUES (` then type the first letters of a sequence: it is in the list with the sequence badge; choosing it writes `SEQ_NAME.NEXTVAL`.
+- [ ] Oracle: type `SEQ_NAME.`: the list offers NEXTVAL and CURRVAL. Same with `SCHEMA.SEQ_NAME.`.
+- [ ] Oracle: Ctrl+Click on `SEQ_NAME` in `SEQ_NAME.NEXTVAL` opens the sequence's details.
+- [ ] `SELECT * FROM S…` does not list sequences; `VALUES (` with nothing typed shows no sequences.
+- [ ] PostgreSQL: in `VALUES (` typing a sequence's first letters offers it; choosing it writes `nextval('name_seq')`.

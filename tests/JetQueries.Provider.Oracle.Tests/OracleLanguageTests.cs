@@ -225,6 +225,8 @@ public sealed class OracleCompletionTests
     [InlineData("SELECT * FROM report.daily_tot|als", "DAILY_TOTALS", DatabaseObjectKinds.Table, null)]
     [InlineData("SELECT * FROM \"Müşteri İşlem|leri\"", "Müşteri İşlemleri", DatabaseObjectKinds.Table, null)]
     [InlineData("BEGIN purge_old|_logs; END;", "PURGE_OLD_LOGS", DatabaseObjectKinds.Procedure, null)]
+    [InlineData("INSERT INTO cards (id) VALUES (seq_ca|rds.NEXTVAL)", "SEQ_CARDS", DatabaseObjectKinds.Sequence, null)]
+    [InlineData("SELECT app.seq_cards.curr|val FROM dual", "SEQ_CARDS", DatabaseObjectKinds.Sequence, null)]
     public async Task A_name_leads_to_its_object(string sql, string expectedName, DatabaseObjectKinds expectedKind, string? expectedMember)
     {
         var offset = sql.IndexOf('|', StringComparison.Ordinal);
@@ -276,6 +278,31 @@ public sealed class OracleCompletionTests
         Assert.True(checkMs < 200, $"structure check took {checkMs} ms");
     }
 
+    [Theory]
+    [InlineData("INSERT INTO cards (id, card_no) VALUES (se|")]
+    [InlineData("INSERT INTO cards (card_no, id) VALUES ('x', SEQ|")]
+    [InlineData("SELECT se| FROM dual")]
+    [InlineData("UPDATE cards SET id = se|")]
+    public async Task Sequences_are_offered_among_values_as_their_next_value(string sql)
+    {
+        var sequence = Assert.Single(await CompleteAsync(sql), static i => i.Kind == CompletionItemKind.Sequence);
+
+        Assert.Equal("SEQ_CARDS", sequence.Label);
+        Assert.Equal("SEQ_CARDS.NEXTVAL", sequence.InsertText);
+    }
+
+    [Theory]
+    [InlineData("INSERT INTO cards (id) VALUES (|")]
+    [InlineData("SELECT * FROM se|")]
+    public async Task Sequences_wait_for_a_letter_and_stay_out_of_table_lists(string sql) =>
+        Assert.DoesNotContain(await CompleteAsync(sql), static i => i.Kind == CompletionItemKind.Sequence);
+
+    [Theory]
+    [InlineData("INSERT INTO cards (id) VALUES (seq_cards.|")]
+    [InlineData("SELECT app.seq_cards.| FROM dual")]
+    public async Task After_a_sequence_its_next_and_current_value(string sql) =>
+        Assert.Equal(["NEXTVAL", "CURRVAL"], (await CompleteAsync(sql)).Select(static i => i.Label));
+
     private static async Task<List<CompletionItem>> CompleteAsync(string sqlWithCaret)
     {
         var offset = sqlWithCaret.IndexOf('|', StringComparison.Ordinal);
@@ -287,7 +314,7 @@ public sealed class OracleCompletionTests
 
 /// <summary>
 /// Current schema APP: CARDS, "Müşteri İşlemleri", TRANSACTIONS, view CARD_SUMMARY, package CARD_OPS, procedure
-/// PURGE_OLD_LOGS; schema REPORT: DAILY_TOTALS. Names as Oracle's dictionary stores them.
+/// PURGE_OLD_LOGS, sequence SEQ_CARDS; schema REPORT: DAILY_TOTALS. Names as Oracle's dictionary stores them.
 /// </summary>
 internal sealed class OracleCatalog : IMetadataProvider
 {
@@ -319,6 +346,7 @@ internal sealed class OracleCatalog : IMetadataProvider
             [
                 ("CARDS", DatabaseObjectKinds.Table), ("Müşteri İşlemleri", DatabaseObjectKinds.Table), ("TRANSACTIONS", DatabaseObjectKinds.Table),
                 ("CARD_SUMMARY", DatabaseObjectKinds.View), ("CARD_OPS", DatabaseObjectKinds.Package), ("PURGE_OLD_LOGS", DatabaseObjectKinds.Procedure),
+                ("SEQ_CARDS", DatabaseObjectKinds.Sequence),
             ],
             "REPORT" => [("DAILY_TOTALS", DatabaseObjectKinds.Table)],
             _ => [],

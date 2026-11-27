@@ -20,6 +20,15 @@ internal sealed class OracleDialect : SqlDialect
 
     public override DatabaseObjectKinds MemberContainers => DatabaseObjectKinds.Package;
 
+    /// <summary>A sequence among values is its next value: <c>SEQ_ORDERS.NEXTVAL</c>.</summary>
+    public override string? SequenceValue(string name) => name + ".NEXTVAL";
+
+    public override IReadOnlyList<(string Name, string Detail)> SequenceMembers { get; } =
+    [
+        ("NEXTVAL", "next value"),
+        ("CURRVAL", "value last taken in this session"),
+    ];
+
     public override List<LanguageToken> Tokenize(string text) => PlSqlTokenizer.Tokenize(text);
 
     /// <summary>A quoted name is taken as written; an unquoted one is stored by Oracle in upper case.</summary>
