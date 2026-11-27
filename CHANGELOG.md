@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Sequences in IntelliSense where a value goes (`VALUES (`, `SELECT`, `SET x =`, after an operator or comma), once a letter is typed: Oracle inserts `SEQ_ORDERS.NEXTVAL`, PostgreSQL `nextval('orders_id_seq')`. Never in table lists.
+- Oracle: `seq_orders.` (also `app.seq_orders.`) offers NEXTVAL and CURRVAL; Ctrl+Click on `seq_orders.NEXTVAL` opens the sequence.
 - A query tab never saved is named after its connection: "Kartlar · Sorgu 3" (files and library queries keep their own names; long names end in "…").
 - Resting the mouse on a query tab shows a card: the tab's name and file, the environment in its colour, then the connection, database type, where it points (server, port, service name, TNS alias or file, as the provider's connection form names them), the current database, the user (or integrated authentication), read-only, an SSH tunnel and an open transaction. Never a password. Other tabs keep their one-line tool tip.
 - Table aliases in the editor: a table or view chosen from the completion list after FROM, JOIN or a comma in a FROM list gets an alias of its name's word initials (`SalesOrderHeader soh`, `ORDER_ITEMS oi`), numbered when the statement already uses it (`c1`) and never a keyword. All databases; INSERT, UPDATE and DELETE targets get none. Settings > SQL editor > "Tablodan sonra alias" (on by default).

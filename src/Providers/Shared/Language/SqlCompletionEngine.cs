@@ -54,6 +54,16 @@ internal abstract class SqlDialect
 
     /// <summary>Names declared in the text itself that are visible at an offset (PL/SQL variables and parameters).</summary>
     public virtual IEnumerable<(string Name, string? Detail)> LocalSymbols(string text, int offset) => [];
+
+    /// <summary>
+    /// How the next value of a sequence is written where a value is expected (Oracle's <c>SEQ.NEXTVAL</c>,
+    /// PostgreSQL's <c>nextval('seq')</c>), given its name as written in SQL; null when the dialect does not offer
+    /// sequences among values.
+    /// </summary>
+    public virtual string? SequenceValue(string name) => null;
+
+    /// <summary>What may follow a sequence's name and a dot (Oracle's NEXTVAL and CURRVAL).</summary>
+    public virtual IReadOnlyList<(string Name, string Detail)> SequenceMembers => [];
 }
 
 /// <summary>
@@ -202,6 +212,15 @@ internal static class SqlCompletionEngine
                 {
                     context.Add(items, table.Alias ?? table.Parts[^1], CompletionItemKind.Alias, string.Join('.', table.Parts));
                 }
+            }
+        }
+
+        // Sequences of the default schema, written as their next value, once something has been typed.
+        if (expectsExpression && prefix.Length > 0 && dialect.SequenceValue("s") is not null)
+        {
+            foreach (var sequence in await ObjectsAsync(context, null, null, DatabaseObjectKinds.Sequence).ConfigureAwait(false))
+            {
+                items.Add(sequence with { InsertText = dialect.SequenceValue(sequence.InsertText ?? sequence.Label) });
             }
         }
 
@@ -362,6 +381,14 @@ internal static class SqlCompletionEngine
             }
         }
 
+        // [schema.]sequence.NEXTVAL — the sequence, whichever part was pointed at.
+        if (dialect.SequenceMembers.Count > 0 && parts.Count is 2 or 3 &&
+            dialect.SequenceMembers.Any(m => string.Equals(m.Name, parts[^1], StringComparison.OrdinalIgnoreCase)) &&
+            await ResolveAsync(context, dialect.ToName(document, parts[..^1])).ConfigureAwait(false) is { Kind: DatabaseObjectKinds.Sequence } sequence)
+        {
+            return new SqlDefinition(sequence);
+        }
+
         // A bare column name: the table in scope that has it.
         if (parts.Count == 1)
         {
@@ -448,6 +475,12 @@ internal static class SqlCompletionEngine
                 }
             }
 
+            // A sequence: NEXTVAL, CURRVAL.
+            if (await SequenceMembersAsync(context, parts).ConfigureAwait(false) is { Count: > 0 } values)
+            {
+                return values;
+            }
+
             // A package of the default schema: its routines.
             if (await ContainerMembersAsync(context, [parts[0]]).ConfigureAwait(false) is { Count: > 0 } members)
             {
@@ -479,6 +512,12 @@ internal static class SqlCompletionEngine
             return [];
         }
 
+        // schema.sequence.
+        if (await SequenceMembersAsync(context, parts).ConfigureAwait(false) is { Count: > 0 } sequenceValues)
+        {
+            return sequenceValues;
+        }
+
         // schema.package. — or database.schema.
         if (await ContainerMembersAsync(context, parts).ConfigureAwait(false) is { Count: > 0 } routines)
         {
@@ -488,6 +527,25 @@ internal static class SqlCompletionEngine
         return dialect.QualifierMayBeDatabase
             ? await ObjectsAsync(context, parts[0], parts[1], dialect.ResolvableKinds).ConfigureAwait(false)
             : [];
+    }
+
+    /// <summary>NEXTVAL and CURRVAL when a dotted name refers to a sequence (Oracle); empty otherwise.</summary>
+    private static async Task<IReadOnlyList<CompletionItem>> SequenceMembersAsync(Context context, IReadOnlyList<string> parts)
+    {
+        var dialect = context.Dialect;
+        if (dialect.SequenceMembers.Count == 0 ||
+            await ResolveAsync(context, dialect.ToName(context.Document, parts)).ConfigureAwait(false) is not { Kind: DatabaseObjectKinds.Sequence })
+        {
+            return [];
+        }
+
+        var items = new List<CompletionItem>();
+        foreach (var (name, detail) in dialect.SequenceMembers)
+        {
+            context.Add(items, name, CompletionItemKind.Keyword, detail, quote: false);
+        }
+
+        return items;
     }
 
     /// <summary>The routines of the package a dotted name refers to; empty if it is not one.</summary>

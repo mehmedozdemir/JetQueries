@@ -69,6 +69,9 @@ internal sealed class PostgreSqlDialect() : GenericSqlDialect(PostgreSqlSyntax.T
 
     public override FunctionCatalog Catalog => PostgreSqlFunctions.Catalog;
 
+    /// <summary>A sequence among values is its next value: <c>nextval('orders_id_seq')</c>.</summary>
+    public override string? SequenceValue(string name) => "nextval('" + name.Replace("'", "''", StringComparison.Ordinal) + "')";
+
     public override DatabaseObjectKinds ResolvableKinds =>
         DatabaseObjectKinds.Table | DatabaseObjectKinds.View | DatabaseObjectKinds.Procedure | DatabaseObjectKinds.Function | DatabaseObjectKinds.Sequence;
 

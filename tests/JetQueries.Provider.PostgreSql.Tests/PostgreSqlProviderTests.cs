@@ -250,6 +250,17 @@ public sealed class PostgreSqlProviderTests
     }
 
     [Fact]
+    public async Task Sequences_are_offered_among_values_as_nextval()
+    {
+        var service = new PostgreSqlProvider().LanguageService!;
+
+        var sequence = Assert.Single(await CompleteAsync(service, "INSERT INTO cards (id) VALUES (car|"), static i => i.Kind == CompletionItemKind.Sequence);
+        Assert.Equal("cards_id_seq", sequence.Label);
+        Assert.Equal("nextval('cards_id_seq')", sequence.InsertText);
+        Assert.DoesNotContain(await CompleteAsync(service, "SELECT * FROM car|"), static i => i.Kind == CompletionItemKind.Sequence);
+    }
+
+    [Fact]
     public async Task The_provider_loads_as_an_extension_with_its_own_driver()
     {
         var providerDirectory = typeof(PostgreSqlProviderTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -281,7 +292,7 @@ public sealed class PostgreSqlProviderTests
     }
 }
 
-/// <summary>Current schema public: cards, "Müşteri İşlemleri", procedure purge_old_logs; schema report: daily_totals.</summary>
+/// <summary>Current schema public: cards, "Müşteri İşlemleri", procedure purge_old_logs, sequence cards_id_seq; schema report: daily_totals.</summary>
 internal sealed class PostgreSqlCatalog : IMetadataProvider
 {
     public async IAsyncEnumerable<DatabaseObject> GetObjectsAsync(
@@ -297,7 +308,7 @@ internal sealed class PostgreSqlCatalog : IMetadataProvider
         var schema = parent is null ? "public" : parent.Name.Name;
         (string Name, DatabaseObjectKinds Kind)[] objects = schema switch
         {
-            "public" => [("cards", DatabaseObjectKinds.Table), ("Müşteri İşlemleri", DatabaseObjectKinds.Table), ("purge_old_logs", DatabaseObjectKinds.Procedure)],
+            "public" => [("cards", DatabaseObjectKinds.Table), ("Müşteri İşlemleri", DatabaseObjectKinds.Table), ("purge_old_logs", DatabaseObjectKinds.Procedure), ("cards_id_seq", DatabaseObjectKinds.Sequence)],
             "report" => [("daily_totals", DatabaseObjectKinds.Table)],
             _ => [],
         };
