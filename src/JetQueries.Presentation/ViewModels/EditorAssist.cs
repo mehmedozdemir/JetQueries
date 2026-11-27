@@ -118,7 +118,8 @@ public static class ValueSnippet
         var previous = words[i];
         if (previous.IsWord && ConditionWords.Contains(previous.Text))
         {
-            return true;
+            // A join's ON compares columns with columns ("ON ko.CardNo = k.CardNo"), not with a typed value.
+            return !InJoinCondition(words, i);
         }
 
         if (previous.Text != ",")
@@ -133,6 +134,28 @@ public static class ValueSnippet
             if (words[j].IsWord && words[j].Depth == depth && ClauseWords.Contains(words[j].Text))
             {
                 return words[j].Text.Equals("SET", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return false;
+    }
+
+    // Whether the condition word at index belongs to a join's ON: it is ON, or the nearest clause word before it
+    // (at its depth or outside) is.
+    private static bool InJoinCondition(List<Word> words, int index)
+    {
+        var depth = words[index].Depth;
+        for (var j = index; j >= 0; j--)
+        {
+            var word = words[j];
+            if (word.Text == ";")
+            {
+                return false;
+            }
+
+            if (word.IsWord && word.Depth <= depth && (ClauseWords.Contains(word.Text) || word.Text.Equals("WHEN", StringComparison.OrdinalIgnoreCase)))
+            {
+                return word.Text.Equals("ON", StringComparison.OrdinalIgnoreCase);
             }
         }
 
