@@ -63,11 +63,81 @@ public sealed class TSqlJoinConditionTests
         Assert.DoesNotContain(await CompleteAsync(sql), static i => i.Kind == CompletionItemKind.Snippet);
     }
 
-    private static async Task<List<CompletionItem>> CompleteAsync(string sqlWithCaret)
+    [Fact]
+    public async Task Declared_foreign_keys_come_first_whatever_the_column_names()
+    {
+        var items = await CompleteAsync("SELECT * FROM Customers c JOIN Orders o ON |", new KeyCatalog());
+        var joins = items.Where(static i => i.Kind == CompletionItemKind.Snippet).ToList();
+        Assert.Equal("o.BuyerRef = c.Id", joins[0].Label);
+        Assert.Equal("FK FK_Orders_Customers", joins[0].Detail);
+
+        // The other direction, and a key of two columns written whole.
+        items = await CompleteAsync("SELECT * FROM Orders o JOIN OrderLines l ON |", new KeyCatalog());
+        Assert.Equal("l.OrderId = o.Id AND l.Region = o.Region", items[0].Label);
+
+        // A guessed link to the same columns as a key is not offered twice.
+        Assert.Single(items, static i => i.Label.StartsWith("l.OrderId = o.Id", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_self_join_offers_both_directions_of_its_key()
+    {
+        var items = await CompleteAsync("SELECT * FROM Employees e JOIN Employees m ON |", new KeyCatalog());
+        var joins = items.Where(static i => i.Kind == CompletionItemKind.Snippet).Select(static i => i.Label).ToList();
+        Assert.Contains("m.ManagerId = e.Id", joins);
+        Assert.Contains("m.Id = e.ManagerId", joins);
+    }
+
+    [Fact]
+    public async Task Without_readable_keys_the_guesses_remain()
+    {
+        var items = await CompleteAsync("SELECT *\nFROM Persons p\n    INNER JOIN Cards c on |", new KeyCatalog { Fails = true });
+        Assert.Equal("c.PersonId = p.Id", items[0].Label);
+    }
+
+    private static async Task<List<CompletionItem>> CompleteAsync(string sqlWithCaret, IMetadataProvider? catalog = null)
     {
         var offset = sqlWithCaret.IndexOf('|', StringComparison.Ordinal);
         var sql = sqlWithCaret.Remove(offset, 1);
-        return [.. await Service.GetCompletionsAsync(new SqlDocument(sql, new JoinCatalog()), offset, TestContext.Current.CancellationToken)];
+        return [.. await Service.GetCompletionsAsync(new SqlDocument(sql, catalog ?? new JoinCatalog()), offset, TestContext.Current.CancellationToken)];
+    }
+
+    /// <summary>The join catalog plus Customers, Orders, OrderLines and Employees, with the foreign keys declared between them.</summary>
+    private sealed class KeyCatalog : IMetadataProvider, IForeignKeyMetadataProvider
+    {
+        private static readonly ForeignKeyInfo[] Keys =
+        [
+            new("FK_Orders_Customers", new(null, "dbo", "Orders"), ["BuyerRef"], new(null, "dbo", "Customers"), ["Id"]),
+            new("FK_Lines_Orders", new(null, "dbo", "OrderLines"), ["OrderId", "Region"], new(null, "dbo", "Orders"), ["Id", "Region"]),
+            new("FK_Employees_Manager", new(null, "dbo", "Employees"), ["ManagerId"], new(null, "dbo", "Employees"), ["Id"]),
+        ];
+
+        private readonly JoinCatalog _inner = new();
+
+        public bool Fails { get; init; }
+
+        public IAsyncEnumerable<DatabaseObject> GetObjectsAsync(DatabaseObject? parent, DatabaseObjectKinds kinds, CancellationToken cancellationToken) =>
+            _inner.GetObjectsAsync(parent, kinds, cancellationToken);
+
+        public Task<IReadOnlyList<ColumnInfo>> GetColumnsAsync(DatabaseObjectName tableOrView, CancellationToken cancellationToken) =>
+            tableOrView.Name.ToUpperInvariant() switch
+            {
+                "CUSTOMERS" => Task.FromResult<IReadOnlyList<ColumnInfo>>([new("Id", "int", false, 1, true), new("Name", "nvarchar(80)", false, 2)]),
+                "ORDERS" => Task.FromResult<IReadOnlyList<ColumnInfo>>(
+                    [new("Id", "int", false, 1, true), new("Region", "char(2)", false, 2, true), new("BuyerRef", "int", false, 3)]),
+                "ORDERLINES" => Task.FromResult<IReadOnlyList<ColumnInfo>>(
+                    [new("LineNo", "int", false, 1, true), new("OrderId", "int", false, 2), new("Region", "char(2)", false, 3)]),
+                "EMPLOYEES" => Task.FromResult<IReadOnlyList<ColumnInfo>>([new("Id", "int", false, 1, true), new("ManagerId", "int", true, 2)]),
+                _ => _inner.GetColumnsAsync(tableOrView, cancellationToken),
+            };
+
+        public Task<string?> GetDefinitionAsync(DatabaseObject target, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken) =>
+            Fails
+                ? throw new InvalidOperationException("permission denied")
+                : Task.FromResult<IReadOnlyList<ForeignKeyInfo>>(
+                    [.. Keys.Where(k => k.Table.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase) || k.ReferencedTable.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase))]);
     }
 
     /// <summary>dbo: Persons, Cards (a person's cards), Payments (of a card and a person).</summary>

@@ -177,6 +177,38 @@ public sealed class SqlServerIntegrationTests(SqlServerFixture fixture) : IClass
     }
 
     [Fact]
+    public async Task Foreign_keys_are_read_both_ways_with_their_columns_in_order()
+    {
+        await using var connection = await OpenAsync();
+        var database = "jq_" + Guid.NewGuid().ToString("N")[..8];
+        await RunAsync(connection, $"CREATE DATABASE [{database}];");
+        await RunAsync(connection, $"""
+            EXEC [{database}].sys.sp_executesql N'CREATE SCHEMA satis';
+            EXEC [{database}].sys.sp_executesql N'CREATE TABLE dbo.Musteri (Id int NOT NULL PRIMARY KEY)';
+            EXEC [{database}].sys.sp_executesql N'CREATE TABLE satis.Siparis (Id int NOT NULL, Bolge char(2) NOT NULL, Alici int NOT NULL
+                CONSTRAINT FK_Siparis_Musteri REFERENCES dbo.Musteri (Id), PRIMARY KEY (Id, Bolge))';
+            EXEC [{database}].sys.sp_executesql N'CREATE TABLE satis.Kalem (No int NOT NULL PRIMARY KEY, Bolge char(2) NOT NULL, SiparisId int NOT NULL,
+                CONSTRAINT FK_Kalem_Siparis FOREIGN KEY (SiparisId, Bolge) REFERENCES satis.Siparis (Id, Bolge))';
+            """);
+        var foreign = Assert.IsAssignableFrom<IForeignKeyMetadataProvider>(connection.Metadata);
+
+        var keys = await foreign.GetForeignKeysAsync(new DatabaseObjectName(database, "satis", "Siparis"), Token);
+
+        Assert.Equal(2, keys.Count);
+        var own = Assert.Single(keys, static k => k.Name == "FK_Siparis_Musteri");
+        Assert.Equal(new DatabaseObjectName(database, "satis", "Siparis"), own.Table);
+        Assert.Equal(["Alici"], own.Columns);
+        Assert.Equal(new DatabaseObjectName(database, "dbo", "Musteri"), own.ReferencedTable);
+        Assert.Equal(["Id"], own.ReferencedColumns);
+        var referring = Assert.Single(keys, static k => k.Name == "FK_Kalem_Siparis");
+        Assert.Equal(new DatabaseObjectName(database, "satis", "Kalem"), referring.Table);
+        Assert.Equal(["SiparisId", "Bolge"], referring.Columns);
+        Assert.Equal(["Id", "Bolge"], referring.ReferencedColumns);
+
+        Assert.Empty(await foreign.GetForeignKeysAsync(new DatabaseObjectName(database, "satis", "yok"), Token));
+    }
+
+    [Fact]
     public async Task Metadata_walks_databases_schemas_objects_columns_and_definitions()
     {
         await using var connection = await OpenAsync();

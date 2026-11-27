@@ -885,3 +885,6 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Same with `WITH (NOLOCK)` after the tables (the alias feature adds it) and with a third JOIN: conditions to the nearest table come first.
 - [ ] After `ON y.A = x.A AND ` the written pair is not offered again. After `WHERE` or `ON y.A = ` no conditions are offered.
 - [ ] Oracle / PostgreSQL: the same on two tables sharing a column name.
+- [ ] Foreign keys: on two tables with a declared foreign key whose column names differ (`Orders.BuyerRef → Customers.Id`), `JOIN … ON ` offers `o.BuyerRef = c.Id` first, with "FK <name>" beside it. A two-column key comes as one `… AND …` line.
+- [ ] Self-join on a table with a self-referencing key (`Employees e JOIN Employees m ON `): both directions are offered.
+- [ ] Add a foreign key in the database, then Refresh in the explorer: the new key's condition is offered. Same on Oracle, PostgreSQL and SQLite.

@@ -190,6 +190,43 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture) : ICla
     }
 
     [Fact]
+    public async Task Foreign_keys_are_read_both_ways_with_their_columns_in_order()
+    {
+        await using var connection = await OpenAsync();
+        const string Setup = """
+            CREATE SCHEMA fk_test;
+            CREATE TABLE fk_test.musteri (id int PRIMARY KEY);
+            CREATE TABLE fk_test.siparis (id int, bolge char(2), alici int NOT NULL CONSTRAINT fk_siparis_musteri REFERENCES fk_test.musteri (id),
+                                          PRIMARY KEY (id, bolge));
+            CREATE TABLE fk_test.kalem (no int PRIMARY KEY, bolge char(2) NOT NULL, siparis_id int NOT NULL,
+                                        CONSTRAINT fk_kalem_siparis FOREIGN KEY (siparis_id, bolge) REFERENCES fk_test.siparis (id, bolge));
+            """;
+        await Collect(connection.Executor.ExecuteAsync(new QueryRequest(Setup), Token));
+        try
+        {
+            var foreign = Assert.IsAssignableFrom<IForeignKeyMetadataProvider>(connection.Metadata);
+            var keys = await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, "fk_test", "siparis"), Token);
+
+            Assert.Equal(2, keys.Count);
+            var own = Assert.Single(keys, static k => k.Name == "fk_siparis_musteri");
+            Assert.Equal(new DatabaseObjectName(null, "fk_test", "siparis"), own.Table);
+            Assert.Equal(["alici"], own.Columns);
+            Assert.Equal(new DatabaseObjectName(null, "fk_test", "musteri"), own.ReferencedTable);
+            Assert.Equal(["id"], own.ReferencedColumns);
+            var referring = Assert.Single(keys, static k => k.Name == "fk_kalem_siparis");
+            Assert.Equal(new DatabaseObjectName(null, "fk_test", "kalem"), referring.Table);
+            Assert.Equal(["siparis_id", "bolge"], referring.Columns);
+            Assert.Equal(["id", "bolge"], referring.ReferencedColumns);
+
+            Assert.Empty(await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, "fk_test", "yok"), Token));
+        }
+        finally
+        {
+            await Collect(connection.Executor.ExecuteAsync(new QueryRequest("DROP SCHEMA fk_test CASCADE"), Token));
+        }
+    }
+
+    [Fact]
     public async Task The_explorer_sees_schemas_objects_and_columns()
     {
         await using var connection = await OpenAsync();

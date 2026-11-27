@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using JetQueries.Providers.Metadata;
 using JetQueries.Sdk;
 using Microsoft.Data.Sqlite;
 
@@ -14,7 +15,7 @@ namespace JetQueries.Provider.Sqlite;
 /// Naming convention: objects are <c>(null, schema, name)</c> with names as written in their CREATE
 /// statement. A null schema means SQLite's own lookup order: temp, main, then attached databases.
 /// </remarks>
-internal sealed partial class SqliteMetadataProvider(SqliteConnection connection) : IMetadataProvider
+internal sealed partial class SqliteMetadataProvider(SqliteConnection connection) : IMetadataProvider, IForeignKeyMetadataProvider
 {
     public async IAsyncEnumerable<DatabaseObject> GetObjectsAsync(
         DatabaseObject? parent,
@@ -136,6 +137,61 @@ internal sealed partial class SqliteMetadataProvider(SqliteConnection connection
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The table's foreign keys and those of the other tables of its database referring to it, from
+    /// pragma_foreign_key_list over the schema table. SQLite names no foreign key; a key without parent columns
+    /// refers to the parent's primary key.
+    /// </summary>
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        if (Find(await DatabasesAsync(cancellationToken).ConfigureAwait(false), table.Schema ?? "main") is not { } schema)
+        {
+            return [];
+        }
+
+        var quoted = SqliteNames.Quote(schema);
+        var sql = $"""
+            SELECT m.name, f.id, f."table", f."from", f."to"
+            FROM {quoted}.sqlite_schema m
+            JOIN pragma_foreign_key_list(m.name, @schema) f
+            WHERE m.type = 'table' AND (m.name = @name COLLATE NOCASE OR f."table" = @name COLLATE NOCASE)
+            ORDER BY m.name, f.id, f.seq
+            """;
+
+        var rows = new List<(string Child, long Id, string Parent, string From, string? To)>();
+        await foreach (var row in QueryAsync(
+                           sql,
+                           [("@schema", schema), ("@name", table.Name)],
+                           static r => (r.GetString(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4)),
+                           cancellationToken).ConfigureAwait(false))
+        {
+            rows.Add(row);
+        }
+
+        var keys = new ForeignKeyRows();
+        foreach (var key in rows.GroupBy(static r => (r.Child, r.Id)))
+        {
+            var parentName = new DatabaseObjectName(null, table.Schema, key.First().Parent);
+            var parentKey = key.Any(static r => r.To is null)
+                ? [.. (await GetColumnsAsync(parentName, cancellationToken).ConfigureAwait(false)).Where(static c => c.IsPrimaryKey).Select(static c => c.Name)]
+                : new List<string>();
+            var i = 0;
+            foreach (var row in key)
+            {
+                var to = row.To ?? (i < parentKey.Count ? parentKey[i] : null);
+                if (to is not null)
+                {
+                    keys.Add($"fk_{row.Child}_{row.Id}", new DatabaseObjectName(null, table.Schema, row.Child), row.From, parentName, to);
+                }
+
+                i++;
+            }
+        }
+
+        return keys.Keys;
     }
 
     private static string? Find(IReadOnlyList<string> databases, string name) =>

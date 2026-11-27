@@ -44,6 +44,18 @@ public interface IMetadataService
     /// <returns>How many tables and views were read; 0 when skipped.</returns>
     Task<int> PreloadColumnsAsync(
         ConnectionSession session, DatabaseObject? schema, Func<DatabaseObjectName, DatabaseObjectName> lookupName, CancellationToken cancellationToken, string? database = null);
+
+    /// <summary>
+    /// Gets the foreign keys a table takes part in (its own and those referring to it), when the provider reads
+    /// them (<see cref="IForeignKeyMetadataProvider"/>); none otherwise. Kept in memory for <see cref="MetadataService.MaxAge"/>.
+    /// </summary>
+    /// <param name="session">The open session.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="cancellationToken">Cancels the lookup and the database call.</param>
+    /// <param name="database">As for <see cref="GetObjectsAsync"/>.</param>
+    Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(
+        ConnectionSession session, DatabaseObjectName table, CancellationToken cancellationToken, string? database = null) =>
+        Task.FromResult<IReadOnlyList<ForeignKeyInfo>>([]);
 }
 
 /// <summary>Default <see cref="IMetadataService"/>.</summary>
@@ -61,6 +73,9 @@ public sealed class MetadataService(IMetadataCache cache, TimeProvider timeProvi
     private readonly Dictionary<string, Task> _reading = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, Task> _preloads = [];
 
+    // Foreign keys are read when a join condition is completed, and kept for the session's life in memory only.
+    private readonly Dictionary<string, CachedMetadata<IReadOnlyList<ForeignKeyInfo>>> _foreignKeys = new(StringComparer.Ordinal);
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<DatabaseObject>> GetObjectsAsync(
         ConnectionSession session, DatabaseObject? parent, DatabaseObjectKinds kinds, bool refresh, CancellationToken cancellationToken, string? database = null)
@@ -68,7 +83,19 @@ public sealed class MetadataService(IMetadataCache cache, TimeProvider timeProvi
         ArgumentNullException.ThrowIfNull(session);
         var other = await session.OtherMetadataDatabaseAsync(database, cancellationToken).ConfigureAwait(false);
         var connectionId = session.MetadataCacheId(other);
-        if (!refresh)
+        if (refresh)
+        {
+            // "Refresh" re-reads foreign keys too.
+            var mark = $"{Sep}{connectionId:N}{Sep}";
+            lock (_foreignKeys)
+            {
+                foreach (var stale in _foreignKeys.Keys.Where(k => k.Contains(mark, StringComparison.Ordinal)).ToList())
+                {
+                    _foreignKeys.Remove(stale);
+                }
+            }
+        }
+        else
         {
             // A cache hit needs neither the metadata connection nor its turn in the queue.
             var cached = await cache.GetObjectsAsync(connectionId, parent, kinds, cancellationToken).ConfigureAwait(false);
@@ -212,6 +239,42 @@ public sealed class MetadataService(IMetadataCache cache, TimeProvider timeProvi
                 }
             }
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(
+        ConnectionSession session, DatabaseObjectName table, CancellationToken cancellationToken, string? database = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(table);
+        var other = await session.OtherMetadataDatabaseAsync(database, cancellationToken).ConfigureAwait(false);
+        var key = $"f{Sep}{session.MetadataCacheId(other):N}{Sep}{table.Database}{Sep}{table.Schema}{Sep}{table.Name}";
+        lock (_foreignKeys)
+        {
+            if (_foreignKeys.TryGetValue(key, out var cached) && timeProvider.GetUtcNow() - cached.LoadedAt < MaxAge)
+            {
+                return cached.Value;
+            }
+        }
+
+        return await ReadOnceAsync(
+            key,
+            async token =>
+            {
+                var keys = await session.UseMetadataAsync(
+                    other,
+                    (metadata, inner) => metadata is IForeignKeyMetadataProvider foreign
+                        ? foreign.GetForeignKeysAsync(table, inner)
+                        : Task.FromResult<IReadOnlyList<ForeignKeyInfo>>([]),
+                    token).ConfigureAwait(false);
+                lock (_foreignKeys)
+                {
+                    _foreignKeys[key] = new CachedMetadata<IReadOnlyList<ForeignKeyInfo>>(keys, timeProvider.GetUtcNow());
+                }
+
+                return keys;
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private Task? Preloading(Guid connectionId)

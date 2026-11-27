@@ -368,6 +368,27 @@ public sealed class SqliteDatabaseTests : IAsyncLifetime
     private static string? Cell(ObjectDetailSection section, int row, string key) =>
         section.Rows[row].Cells[section.Columns.Select(static c => c.Key).ToList().IndexOf(key)];
 
+    [Fact]
+    public async Task Foreign_keys_are_read_both_ways_and_offered_as_join_conditions()
+    {
+        // A key without parent columns refers to the parent's primary key.
+        await Collect(_connection.Executor.ExecuteAsync(new QueryRequest("CREATE TABLE holds (id INTEGER PRIMARY KEY, kart INTEGER REFERENCES cards)"), Token));
+        var foreign = Assert.IsAssignableFrom<IForeignKeyMetadataProvider>(_connection.Metadata);
+
+        var keys = await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, null, "Cards"), Token);
+
+        Assert.Equal(
+            [("Müşteri İşlemleri", "card_id", "cards", "id"), ("holds", "kart", "cards", "id")],
+            keys.Select(static k => (k.Table.Name, k.Columns.Single(), k.ReferencedTable.Name, k.ReferencedColumns.Single())));
+        Assert.Equal(["card_id"], Assert.Single(await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, "main", "Müşteri İşlemleri"), Token)).Columns);
+        Assert.Empty(await foreign.GetForeignKeysAsync(new DatabaseObjectName(null, "nowhere", "cards"), Token));
+
+        // "kart" is no name a guess would link: the declared key is.
+        var items = await CompleteAsync(new SqliteProvider().LanguageService!, "SELECT * FROM cards c JOIN holds h ON |");
+        Assert.Equal("h.kart = c.id", items[0].Label);
+        Assert.StartsWith("FK ", items[0].Detail, StringComparison.Ordinal);
+    }
+
     private async Task<List<CompletionItem>> CompleteAsync(ISqlLanguageService service, string sqlWithCaret)
     {
         var offset = sqlWithCaret.IndexOf('|', StringComparison.Ordinal);

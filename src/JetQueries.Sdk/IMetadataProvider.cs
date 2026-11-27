@@ -163,3 +163,29 @@ public interface IMetadataPreloader
     /// <returns>How many tables and views were read; 0 when they were fresh already or the provider cannot read them at once.</returns>
     Task<int> PreloadColumnsAsync(DatabaseObject? schema, Func<DatabaseObjectName, DatabaseObjectName> lookupName, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Optional for an <see cref="IMetadataProvider"/> (and the host's cache in <see cref="SqlDocument.Metadata"/>):
+/// the foreign keys a table takes part in, so that completion can offer the join conditions they define.
+/// </summary>
+/// <remarks>Preview contract: may change until SDK 1.0.</remarks>
+public interface IForeignKeyMetadataProvider
+{
+    /// <summary>
+    /// Gets the foreign keys of <paramref name="table"/> and the foreign keys of other tables that refer to it,
+    /// in one call. An unknown table has none.
+    /// </summary>
+    /// <param name="table">The table, named as for <see cref="IMetadataProvider.GetColumnsAsync"/>.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>Each key with its columns in order; both sides named with their schema.</returns>
+    Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken);
+}
+
+/// <summary>A foreign key: <paramref name="Columns"/> of <paramref name="Table"/> refer to <paramref name="ReferencedColumns"/> of <paramref name="ReferencedTable"/>.</summary>
+/// <param name="Name">The constraint's name.</param>
+/// <param name="Table">The table that holds the key (the child).</param>
+/// <param name="Columns">Its columns, in key order.</param>
+/// <param name="ReferencedTable">The table referred to (the parent).</param>
+/// <param name="ReferencedColumns">The parent's columns, in the same order as <paramref name="Columns"/>.</param>
+public sealed record ForeignKeyInfo(
+    string Name, DatabaseObjectName Table, IReadOnlyList<string> Columns, DatabaseObjectName ReferencedTable, IReadOnlyList<string> ReferencedColumns);

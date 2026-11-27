@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using JetQueries.Providers.Metadata;
 using JetQueries.Sdk;
 using Npgsql;
 using NpgsqlTypes;
@@ -15,7 +16,7 @@ namespace JetQueries.Provider.PostgreSql;
 /// <c>(null, schema, name)</c>, with names as the catalog stores them. A null schema in a request means the
 /// session's search path, resolved by the server.
 /// </remarks>
-internal sealed partial class PostgreSqlMetadataProvider(Func<NpgsqlConnection> currentConnection) : IMetadataProvider, IBulkColumnMetadataProvider
+internal sealed partial class PostgreSqlMetadataProvider(Func<NpgsqlConnection> currentConnection) : IMetadataProvider, IBulkColumnMetadataProvider, IForeignKeyMetadataProvider
 {
     // The oid of the table or view a (schema, name) pair means; without a schema, the search path decides.
     private const string Relation = """
@@ -490,6 +491,39 @@ internal sealed partial class PostgreSqlMetadataProvider(Func<NpgsqlConnection> 
             default:
                 return null;
         }
+    }
+
+    /// <summary>The table's foreign keys and those referring to it, from pg_constraint, columns in key order.</summary>
+    public async Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        const string Sql = $"""
+            WITH t AS (SELECT {Relation} AS oid)
+            SELECT c.conname, cn.nspname, cl.relname, a.attname, rn.nspname, rl.relname, ra.attname
+            FROM t
+            JOIN pg_constraint c ON c.contype = 'f' AND (c.conrelid = t.oid OR c.confrelid = t.oid)
+            CROSS JOIN LATERAL unnest(c.conkey, c.confkey) WITH ORDINALITY AS k(col, refcol, pos)
+            JOIN pg_class cl ON cl.oid = c.conrelid
+            JOIN pg_namespace cn ON cn.oid = cl.relnamespace
+            JOIN pg_class rl ON rl.oid = c.confrelid
+            JOIN pg_namespace rn ON rn.oid = rl.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.col
+            JOIN pg_attribute ra ON ra.attrelid = c.confrelid AND ra.attnum = k.refcol
+            ORDER BY c.oid, k.pos
+            """;
+
+        var keys = new ForeignKeyRows();
+        await foreach (var (name, child, column, parent, referenced) in QueryAsync(
+                           Sql,
+                           [Text("schema", table.Schema), Text("name", table.Name)],
+                           static r => (r.GetString(0), new DatabaseObjectName(null, r.GetString(1), r.GetString(2)), r.GetString(3),
+                                        new DatabaseObjectName(null, r.GetString(4), r.GetString(5)), r.GetString(6)),
+                           cancellationToken).ConfigureAwait(false))
+        {
+            keys.Add(name, child, column, parent, referenced);
+        }
+
+        return keys.Keys;
     }
 
     private static NpgsqlParameter Text(string name, string? value) =>

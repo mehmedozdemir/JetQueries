@@ -615,8 +615,19 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
     }
 
     /// <summary>A small fixed catalog: databases Cards and master, schemas dbo and kart, a few objects in dbo.</summary>
-    private sealed class FakeMetadata(FakeProvider owner) : IMetadataProvider, IProgressiveObjectDetailsProvider, IRoutineMetadataProvider, IBulkColumnMetadataProvider
+    private sealed class FakeMetadata(FakeProvider owner) : IMetadataProvider, IProgressiveObjectDetailsProvider, IRoutineMetadataProvider, IBulkColumnMetadataProvider, IForeignKeyMetadataProvider
     {
+        public Task<IReadOnlyList<ForeignKeyInfo>> GetForeignKeysAsync(DatabaseObjectName table, CancellationToken cancellationToken)
+        {
+            lock (owner.MetadataCalls)
+            {
+                owner.MetadataCalls.Add($"foreignKeys:{table.Name}");
+            }
+
+            return Task.FromResult<IReadOnlyList<ForeignKeyInfo>>(
+                [new ForeignKeyInfo("FK_Orders_Cards", new(null, "dbo", "Orders"), ["CardRef"], new(null, "dbo", table.Name), ["Id"])]);
+        }
+
         public Task<IReadOnlyList<SqlSignature>> GetSignaturesAsync(DatabaseObject routine, CancellationToken cancellationToken) =>
             Task.FromResult(owner.Signatures(routine));
 

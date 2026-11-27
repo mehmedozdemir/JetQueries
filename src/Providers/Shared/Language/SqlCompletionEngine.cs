@@ -310,10 +310,52 @@ internal static class SqlCompletionEngine
             return result;
         }
 
+        // Foreign keys the database declares, when the metadata reads them; a failure leaves the guesses below.
+        IReadOnlyList<ForeignKeyInfo> foreignKeys = [];
+        var joinedName = dialect.ToName(context.Document, joined.Parts);
+        if (metadata is IForeignKeyMetadataProvider foreign)
+        {
+            try
+            {
+                foreignKeys = await foreign.GetForeignKeysAsync(joinedName, context.CancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                foreignKeys = [];
+            }
+        }
+
         var candidates = new List<(int Rank, int Distance, int Ordinal, string Label, string Detail)>();
         for (var t = joinedAt - 1; t >= 0; t--)
         {
             var other = scope.Tables[t];
+            var otherName = dialect.ToName(context.Document, other.Parts);
+            foreach (var key in foreignKeys)
+            {
+                // The joined table holds the key and the other is referred to, or the other way round (both in a self-join).
+                if (SameTable(key.Table, joinedName) && SameTable(key.ReferencedTable, otherName))
+                {
+                    AddKey(key.Columns, key.ReferencedColumns, key.Name);
+                }
+
+                if (SameTable(key.ReferencedTable, joinedName) && SameTable(key.Table, otherName))
+                {
+                    AddKey(key.ReferencedColumns, key.Columns, key.Name);
+                }
+            }
+
+            void AddKey(IReadOnlyList<string> mine, IReadOnlyList<string> theirs, string name)
+            {
+                var lefts = mine.Select(c => Qualified(dialect, joined, c)).ToList();
+                if (lefts.Count == 0 || lefts.Count != theirs.Count || lefts.TrueForAll(join.Written.Contains))
+                {
+                    return;
+                }
+
+                var label = string.Join(" AND ", lefts.Select((left, i) => left + " = " + Qualified(dialect, other, theirs[i])));
+                candidates.Add((-1, joinedAt - t, joinedColumns.FirstOrDefault(c => c.Name.Equals(mine[0], StringComparison.OrdinalIgnoreCase))?.Ordinal ?? 0, label, "FK " + name));
+            }
+
             var otherColumns = await metadata.GetColumnsAsync(dialect.ToName(context.Document, other.Parts), context.CancellationToken).ConfigureAwait(false);
             var detail = joined.Parts[^1] + " ↔ " + other.Parts[^1];
             foreach (var (mine, theirs, rank) in Links(joined.Parts[^1], joinedColumns, other.Parts[^1], otherColumns))
@@ -327,13 +369,21 @@ internal static class SqlCompletionEngine
             }
         }
 
-        foreach (var candidate in candidates.OrderBy(static c => c.Rank).ThenBy(static c => c.Distance).ThenBy(static c => c.Ordinal).Take(MaxJoins))
+        // A declared key and the same columns guessed by name: the key is kept.
+        var ordered = candidates.OrderBy(static c => c.Rank).ThenBy(static c => c.Distance).ThenBy(static c => c.Ordinal)
+            .DistinctBy(static c => c.Label, StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in ordered.Take(MaxJoins))
         {
             context.Add(result, candidate.Label, CompletionItemKind.Snippet, candidate.Detail, quote: false);
         }
 
         return result;
     }
+
+    // Names compared without case; a schema missing on either side (the default one) is not compared.
+    private static bool SameTable(DatabaseObjectName a, DatabaseObjectName b) =>
+        string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase) &&
+        (a.Schema is null || b.Schema is null || string.Equals(a.Schema, b.Schema, StringComparison.OrdinalIgnoreCase));
 
     private static string Qualified(SqlDialect dialect, TableReference table, string column) =>
         (table.Alias is { } alias ? dialect.QuoteIfNeeded(alias) : dialect.QuoteIfNeeded(table.Parts[^1])) + "." + dialect.QuoteIfNeeded(column);
