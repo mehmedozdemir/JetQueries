@@ -863,3 +863,11 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Oracle / PostgreSQL / SQLite: the alias is added, NOLOCK never.
 - [ ] Picking a table to replace one that already has an alias after it (`FROM Ord|ers o`): nothing added.
 - [ ] Settings > SQL editor: turn off "Sorgularda WITH (NOLOCK)": only the alias comes; turn off "Tablodan sonra alias" too: nothing. Both read their notes in Turkish and English.
+
+## Tab names and tab card
+- [ ] New query (Ctrl+N) on a connection: the tab reads "<connection> · Sorgu N". Switch the tab to another connection: the name follows. With no connection: "Sorgu N".
+- [ ] Save the query to a file or the library: the tab shows the file/query name only. Restart: restored unsaved tabs get their connection prefix again once connected.
+- [ ] A very long connection name ends in "…" on the tab; the full name is on the card.
+- [ ] Rest the mouse on a query tab: the card shows the name (and file path), the environment label in its colour (production red, test amber), Bağlantı, Veritabanı türü, Sunucu (Port, Servis adı / TNS adı for Oracle, Veritabanı dosyası for SQLite), Geçerli veritabanı, Kullanıcı; Erişim: Salt okunur for a read-only connection; SSH tüneli when used. No password anywhere.
+- [ ] Change the database in the toolbar, or begin a transaction in manual commit: the card follows ("Transaction: Açık, commit edilmedi").
+- [ ] Object details, DBA screens and key tabs keep their one-line tool tip. Check light and dark themes.

@@ -99,6 +99,17 @@ public sealed class ZeroToCollapsedConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>A tab's tool tip: a query tab's card (connection, server, database…), any other tab's text.</summary>
+public sealed class TabToolTipSelector : DataTemplateSelector
+{
+    public DataTemplate? Query { get; set; }
+
+    public DataTemplate? Other { get; set; }
+
+    public override DataTemplate? SelectTemplate(object item, DependencyObject container) =>
+        item is QueryDocumentViewModel ? Query : Other;
+}
+
 /// <summary>The view of a document tab: the query editor or an object's details.</summary>
 public sealed class DocumentTemplateSelector : DataTemplateSelector
 {

@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- A query tab never saved is named after its connection: "Kartlar · Sorgu 3" (files and library queries keep their own names; long names end in "…").
+- Resting the mouse on a query tab shows a card: the tab's name and file, the environment in its colour, then the connection, database type, where it points (server, port, service name, TNS alias or file, as the provider's connection form names them), the current database, the user (or integrated authentication), read-only, an SSH tunnel and an open transaction. Never a password. Other tabs keep their one-line tool tip.
 - Table aliases in the editor: a table or view chosen from the completion list after FROM, JOIN or a comma in a FROM list gets an alias of its name's word initials (`SalesOrderHeader soh`, `ORDER_ITEMS oi`), numbered when the statement already uses it (`c1`) and never a keyword. All databases; INSERT, UPDATE and DELETE targets get none. Settings > SQL editor > "Tablodan sonra alias" (on by default).
 - SQL Server: in a SELECT the table also gets `WITH (NOLOCK)` (Settings > SQL editor > "Sorgularda WITH (NOLOCK)", on by default; the setting's note explains dirty reads). Never added in UPDATE … FROM or DELETE … FROM, where SQL Server refuses it on the target. SDK (preview): `INoLockHintProvider`.
 - Tabs in their connection's environment colour: a tinted tab with a coloured top edge; the selected tab is outlined in the colour and runs into the query's frame, so tab and query read as one coloured piece. Tabs of connections without an environment look as before.

@@ -102,12 +102,59 @@
             </TabControl.ItemContainerStyle>
             <TabControl.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel Orientation="Horizontal" ToolTip="{Binding ToolTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- A query tab's card: its connection, server, database, user, environment; other tabs: their text -->
+                        <StackPanel.ToolTip>
+                            <ToolTip Content="{Binding}" ToolTipService.InitialShowDelay="500">
+                                <ToolTip.ContentTemplateSelector>
+                                    <v:TabToolTipSelector>
+                                        <v:TabToolTipSelector.Query>
+                                            <DataTemplate>
+                                                <StackPanel MinWidth="260" Margin="2,2,2,3">
+                                                    <DockPanel>
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding EnvironmentName, Converter={x:Static v:NotNullToVisibilityConverter.Instance}}">
+                                                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                                     Fill="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}" />
+                                                            <TextBlock Text="{Binding EnvironmentName}" FontWeight="SemiBold"
+                                                                       Foreground="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontSize="{DynamicResource FontSize.Body}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding FilePath}" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0"
+                                                               Visibility="{Binding FilePath, Converter={x:Static v:NotNullToVisibilityConverter.Instance}}" />
+                                                    <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,7,0,6" />
+                                                    <ItemsControl ItemsSource="{Binding Details}" Grid.IsSharedSizeScope="True" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid Margin="0,1">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,14,0" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </v:TabToolTipSelector.Query>
+                                        <v:TabToolTipSelector.Other>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ToolTip}" />
+                                            </DataTemplate>
+                                        </v:TabToolTipSelector.Other>
+                                    </v:TabToolTipSelector>
+                                </ToolTip.ContentTemplateSelector>
+                            </ToolTip>
+                        </StackPanel.ToolTip>
                         <!-- Connected, without an environment; a marked connection's tab is tinted in its colour instead -->
                         <Ellipse x:Name="EnvironmentDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
                                  Fill="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}"
                                  Visibility="{Binding Environment, Converter={x:Static v:TabDotVisibilityConverter.Instance}}" />
-                        <TextBlock Text="{Binding HeaderText}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding HeaderText}" VerticalAlignment="Center" MaxWidth="300" TextTrimming="CharacterEllipsis" />
                         <Button Style="{StaticResource Btn.TabClose}" ToolTip="{x:Static res:Strings.QueryClose}"
                                 Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}"
                                 Visibility="{Binding IsPinned, Converter={x:Static v:FalseToVisibleConverter.Instance}}" />

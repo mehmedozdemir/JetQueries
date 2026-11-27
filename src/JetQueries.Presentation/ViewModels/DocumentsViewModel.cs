@@ -822,7 +822,7 @@ public partial class DocumentsViewModel : ObservableObject
                     document.MarkClean();
                 }
 
-                _counter = Math.Max(_counter, NumberOf(saved.Title));
+                _counter = Math.Max(_counter, QueryDocumentViewModel.NumberOfTitle(saved.Title));
             }
 
             // The empty tab of this start makes way for the restored ones.
@@ -921,14 +921,6 @@ public partial class DocumentsViewModel : ObservableObject
     }
 
     private string NextTitle() => Format(Strings.QueryTitle, ++_counter);
-
-    /// <summary>The N of "Query N" in the current language, so new tabs do not repeat restored names.</summary>
-    private static int NumberOf(string title)
-    {
-        var format = Strings.QueryTitle;
-        var prefix = format[..Math.Max(0, format.IndexOf("{0}", StringComparison.Ordinal))];
-        return title.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(title.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.CurrentCulture, out var n) ? n : 0;
-    }
 
     private void RefreshSessions()
     {

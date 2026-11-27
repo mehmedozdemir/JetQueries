@@ -1549,4 +1549,16 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="SettingTableAliasesInfo" xml:space="preserve"><value>FROM veya JOIN sonrasında listeden seçilen tablo ya da view'a, adının kelime baş harflerinden kısa bir alias eklenir (SalesOrderHeader soh); alias ifadede benzersizdir. Tüm veritabanlarında.</value></data>
   <data name="FieldNoLockHint" xml:space="preserve"><value>Sorgularda WITH (NOLOCK)</value></data>
   <data name="SettingNoLockHintInfo" xml:space="preserve"><value>SQL Server: SELECT içinde FROM veya JOIN sonrasında seçilen tabloya WITH (NOLOCK) da eklenir. Kilitleri beklemeden okur; bu yüzden commit edilmemiş satırları görebilir, satır atlayabilir ya da iki kez okuyabilir. Read committed snapshot açıksa gerekmez. INSERT, UPDATE, DELETE hedeflerine eklenmez.</value></data>
+  <data name="TabTitleWithConnection" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TabInfoConnection" xml:space="preserve"><value>Bağlantı</value></data>
+  <data name="TabInfoNoConnection" xml:space="preserve"><value>Bağlı değil</value></data>
+  <data name="TabInfoType" xml:space="preserve"><value>Veritabanı türü</value></data>
+  <data name="TabInfoDatabase" xml:space="preserve"><value>Geçerli veritabanı</value></data>
+  <data name="TabInfoUser" xml:space="preserve"><value>Kullanıcı</value></data>
+  <data name="TabInfoIntegrated" xml:space="preserve"><value>Tümleşik kimlik doğrulama</value></data>
+  <data name="TabInfoAccess" xml:space="preserve"><value>Erişim</value></data>
+  <data name="TabInfoReadOnly" xml:space="preserve"><value>Salt okunur</value></data>
+  <data name="TabInfoSsh" xml:space="preserve"><value>SSH tüneli</value></data>
+  <data name="TabInfoTransaction" xml:space="preserve"><value>Transaction</value></data>
+  <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Açık, commit edilmedi</value></data>
 </root>

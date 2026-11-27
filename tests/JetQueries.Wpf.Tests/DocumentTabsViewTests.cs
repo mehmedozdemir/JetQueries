@@ -15,6 +15,8 @@ namespace JetQueries.Wpf.Tests;
 [Collection(WpfUi.Name)]
 public sealed class DocumentTabsViewTests
 {
+    private const string QueryNumberOne = "Sorgu 1";
+
     [Fact]
     public async Task Tabs_take_the_environment_colour_and_a_pinned_tab_shows_its_pin()
     {
@@ -45,6 +47,23 @@ public sealed class DocumentTabsViewTests
             Assert.Equal([onTest, first, onProduction], documents.Tabs);
             var pins = EditorActionsTests.All<Button>(window).Where(static b => b.Name == "PinButton" && b.IsVisible).ToList();
             Assert.Same(onTest, Assert.Single(pins).DataContext);
+
+            // The tab of the unsaved query on production says its connection; its card renders the connection's details.
+            Assert.Equal(first.SelectedSession is { } session ? session.Name + " · " + QueryNumberOne : QueryNumberOne, first.HeaderText);
+            Assert.Equal("Düzeltme", onProduction.HeaderText);
+            var header = EditorActionsTests.All<StackPanel>(window).First(p => p.ToolTip is ToolTip && ReferenceEquals(p.DataContext, onProduction));
+            var tip = (ToolTip)header.ToolTip;
+            var card = new ContentControl { Content = onProduction, ContentTemplate = tip.ContentTemplateSelector.SelectTemplate(onProduction, header) };
+            var host = new Border { Child = card, Padding = new Thickness(10), Background = (System.Windows.Media.Brush)Application.Current.FindResource("Brush.Card") };
+            var cardWindow = new Window { Content = host, SizeToContent = SizeToContent.WidthAndHeight, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            cardWindow.Show();
+            await EditorActionsTests.Idle();
+            var text = string.Join(" | ", EditorActionsTests.All<TextBlock>(host).Where(static b => b.IsVisible).Select(static b => b.Text));
+            Assert.Contains("Sunucu", text, StringComparison.Ordinal);
+            Assert.Contains("sql01", text, StringComparison.Ordinal);
+            Assert.Contains("ÜRETİM", text, StringComparison.Ordinal);
+            ResultGridViewTests.Capture(host, Path.Combine(directory, "wpf-tab-card.png"));
+            cardWindow.Close();
 
             var result = 0;
             foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
