@@ -282,4 +282,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   waiting on a lock never runs afterwards. A cancel that takes long says why in the status line.
 - History panel: two loads finishing together could fill the list twice.
 - The × of a query tab did nothing (its command binding did not resolve inside the tab header); closing the last
-  tab now leaves the empty page with "New query" instead of opening a new tab at once.
+  tab now leaves the empty page with "New query" instead of opening a new tab at once.### Changed
+- Document tabs redrawn in the Visual Studio / SSMS way: flat text on the window colour without borders or coloured edges; the selected tab takes the pane's colour with thin sides and a 2 px top line (accent, or the connection's environment colour); the close button shows on the selected tab and under the mouse only; a connected tab shows a dot in its environment colour (grey without one).
+
+

@@ -33,7 +33,7 @@ public sealed class EditorActionsTests
             window.Show();
             await Idle();
 
-            var buttons = All<Button>(window).Where(static b => b.Style == (Style)Application.Current.FindResource("Btn.TabClose") && b.Name != "PinButton" && b.DataContext is QueryDocumentViewModel).ToList();
+            var buttons = All<Button>(window).Where(static b => b.Style == (Style)Application.Current.FindResource("Btn.TabClose.Document") && b.Name != "PinButton" && b.DataContext is QueryDocumentViewModel).ToList();
             Assert.Equal(3, buttons.Count);
             Assert.True(buttons[2].Command is not null, "no command bound");
             Assert.True(buttons[2].IsEnabled, "disabled");
