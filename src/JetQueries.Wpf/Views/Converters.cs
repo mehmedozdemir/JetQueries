@@ -54,6 +54,16 @@ public sealed class NotNullToVisibilityConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>A non-null value → true (a toolbar enabled while a query tab is selected).</summary>
+public sealed class NotNullToBoolConverter : IValueConverter
+{
+    public static NotNullToBoolConverter Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not null;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Shows a menu item for one kind of explorer node.</summary>
 public sealed class NodeTypeToVisibilityConverter : IValueConverter
 {

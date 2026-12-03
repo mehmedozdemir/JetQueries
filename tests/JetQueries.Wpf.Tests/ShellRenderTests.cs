@@ -91,19 +91,21 @@ public sealed class ShellRenderTests
             // The result's view and SQL filter sit in the result tab row and act on the shown result.
             var queryView = Find<QueryDocumentView>(window);
 
-            // The tab's connection is in sight beside its database, and Run is named.
-            Assert.True(((FrameworkElement)queryView.FindName("ConnectionBox")).IsVisible);
-            Assert.True(((FrameworkElement)queryView.FindName("RunButton")).IsVisible);
+            // The selected tab's connection is in sight on the SQL toolbar beside its database, and Run is named.
+            var sqlToolbar = Find<QueryToolbarView>(window);
+            Assert.Same(query, sqlToolbar.DataContext);
+            Assert.True(((FrameworkElement)sqlToolbar.FindName("ConnectionBox")).IsVisible);
+            Assert.True(((FrameworkElement)sqlToolbar.FindName("RunButton")).IsVisible);
 
             // The database picker filters its list and switches the window's database.
-            var picker = (System.Windows.Controls.Primitives.ToggleButton)queryView.FindName("DatabaseBox");
+            var picker = (System.Windows.Controls.Primitives.ToggleButton)sqlToolbar.FindName("DatabaseBox");
             picker.IsChecked = true;
             await Idle();
-            Assert.True(((System.Windows.Controls.Primitives.Popup)queryView.FindName("DatabasePopup")).IsOpen);
+            Assert.True(((System.Windows.Controls.Primitives.Popup)sqlToolbar.FindName("DatabasePopup")).IsOpen);
             query.DatabaseFilter = "mas";
             await Idle();
             Assert.Equal(["master"], query.ShownDatabases);
-            results["wpf-database-picker.png"] = ResultGridViewTests.Capture((FrameworkElement)((System.Windows.Controls.Primitives.Popup)queryView.FindName("DatabasePopup")).Child,
+            results["wpf-database-picker.png"] = ResultGridViewTests.Capture((FrameworkElement)((System.Windows.Controls.Primitives.Popup)sqlToolbar.FindName("DatabasePopup")).Child,
                 Path.Combine(directory, "wpf-database-picker.png"));
             picker.IsChecked = false;
             query.DatabaseFilter = string.Empty;

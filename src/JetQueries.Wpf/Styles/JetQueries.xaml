@@ -11,11 +11,8 @@
     <FontFamily x:Key="Font.Code">Cascadia Mono, Consolas</FontFamily>
     <sys:Double x:Key="FontSize.Code">13</sys:Double>
 
-    <!-- Where Run, Cancel and Save are (Settings): in each query tab by default. -->
-    <Visibility x:Key="QueryButtons.Tab">Visible</Visibility>
     <Visibility x:Key="DbaHelp.Visibility">Visible</Visibility>
     <Visibility x:Key="EditorTools.Visibility">Visible</Visibility>
-    <Visibility x:Key="QueryButtons.Toolbar">Collapsed</Visibility>
 
     <!-- Tighter than UiKit's defaults: more room for data. The sizes are tokens: the compact density (Settings,
          View > Compact mode) makes them one step smaller (Services/AppearanceService). -->

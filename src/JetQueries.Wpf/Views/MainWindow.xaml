@@ -33,6 +33,7 @@
     <Grid x:Name="Root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -112,20 +113,6 @@
                         </MenuItem>
                     </Menu>
 
-                    <!-- Icons only: the menu has the same commands with their names. Run buttons are here when the settings say so;
-                         otherwise each query tab has them -->
-                    <StackPanel Orientation="Horizontal" Visibility="{DynamicResource QueryButtons.Toolbar}" WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Border Style="{StaticResource Separator.Vertical}" />
-                        <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Save}"
-                                Command="{Binding Documents.SaveCommand}" ToolTip="{x:Static res:Strings.FileSaveTip}" />
-                        <Border Style="{StaticResource Separator.Vertical}" />
-                        <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Play}"
-                                Command="{Binding Documents.Selected.RunCommand}" ToolTip="{x:Static res:Strings.QueryRunTip}" />
-                        <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE8A7;"
-                                Command="{Binding Documents.Selected.RunInNewTabCommand}" ToolTip="{x:Static res:Strings.QueryRunInNewTabTip}" />
-                        <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Stop}"
-                                Command="{Binding Documents.Selected.CancelCommand}" ToolTip="{x:Static res:Strings.QueryCancelTip}" />
-                    </StackPanel>
                 </StackPanel>
 
                 <!-- The window's own caption buttons (the menu row is the title bar) -->
@@ -146,9 +133,48 @@
             </DockPanel>
         </Border>
 
+        <!-- ================= Toolbars (as in SSMS): the standard row, then the SQL editor row ================= -->
+        <StackPanel x:Name="Toolbars" Grid.Row="1" Margin="5,0,5,4">
+            <StackPanel x:Name="StandardToolbar" Orientation="Horizontal" Height="30">
+                <Button x:Name="NewQueryButton" Style="{StaticResource Btn.Toolbar.Compact}" Command="{Binding Documents.NewQueryCommand}"
+                        ToolTip="{x:Static res:Strings.QueryNewTip}" AutomationProperties.Name="{x:Static res:Strings.QueryNew}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{x:Static c:Icons.Add}" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Accent}" Margin="0,0,6,0" />
+                        <TextBlock Text="{x:Static res:Strings.QueryNew}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.OpenFile}" Command="{Binding Documents.OpenFileCommand}"
+                        ToolTip="{x:Static res:Strings.FileOpenTip}" AutomationProperties.Name="{x:Static res:Strings.FileOpen}" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Save}" Command="{Binding Documents.SaveCommand}"
+                        ToolTip="{x:Static res:Strings.FileSaveTip}" AutomationProperties.Name="{x:Static res:Strings.FileSaveTip}" />
+                <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
+                <!-- Undo and redo act on the selected query's editor -->
+                <Button x:Name="UndoButton" Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE7A7;" Click="OnEditorAction" Tag="Undo"
+                        IsEnabled="{Binding Documents.Selected, Converter={x:Static v:NotNullToBoolConverter.Instance}}"
+                        ToolTip="{x:Static res:Strings.EditorUndoTip}" AutomationProperties.Name="{x:Static res:Strings.EditorUndoTip}" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE7A6;" Click="OnEditorAction" Tag="Redo"
+                        IsEnabled="{Binding Documents.Selected, Converter={x:Static v:NotNullToBoolConverter.Instance}}"
+                        ToolTip="{x:Static res:Strings.EditorRedoTip}" AutomationProperties.Name="{x:Static res:Strings.EditorRedoTip}" />
+                <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Plug}" Command="{Binding Connections.NewCommand}"
+                        ToolTip="{x:Static res:Strings.ConnectionNew}" AutomationProperties.Name="{x:Static res:Strings.ConnectionNew}" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Search}" Command="{Binding GoToObjectCommand}"
+                        ToolTip="{x:Static res:Strings.GoToObjectTip}" AutomationProperties.Name="{x:Static res:Strings.GoToObjectTip}" />
+                <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.History}" Command="{Binding ShowHistoryCommand}"
+                        ToolTip="{x:Static res:Strings.MenuHistory}" AutomationProperties.Name="{x:Static res:Strings.MenuHistory}" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE734;" Command="{Binding ShowSavedQueriesCommand}"
+                        ToolTip="{x:Static res:Strings.MenuSavedQueries}" AutomationProperties.Name="{x:Static res:Strings.MenuSavedQueries}" />
+                <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE9D9;" Command="{Binding ShowActivityCommand}"
+                        ToolTip="{x:Static res:Strings.ActivityOpenTip}" AutomationProperties.Name="{x:Static res:Strings.ActivityOpenTip}" />
+            </StackPanel>
+            <v:QueryToolbarView x:Name="SqlToolbar" Height="30" DataContext="{Binding Documents.Selected}"
+                                IsEnabled="{Binding Converter={x:Static v:NotNullToBoolConverter.Instance}}" />
+        </StackPanel>
+
         <!-- ================= Body ================= -->
         <!-- Flat docked panes on the window colour, 5 px apart (as in SSMS / Visual Studio) -->
-        <Grid Grid.Row="1" Margin="5,0,5,0">
+        <Grid Grid.Row="2" Margin="5,0,5,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="ExplorerColumn" Width="280" MinWidth="200" />
@@ -184,7 +210,7 @@
         </Grid>
 
         <!-- ================= Status bar ================= -->
-        <DockPanel Grid.Row="2" Height="24" Margin="8,0">
+        <DockPanel Grid.Row="3" Height="24" Margin="8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                 <TextBlock Text="{Binding Documents.Selected.Status}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.Text}" />
                 <!-- The structure read ahead for IntelliSense: why the first list may take a moment -->

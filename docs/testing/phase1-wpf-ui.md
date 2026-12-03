@@ -894,3 +894,11 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] The explorer's title row reads "Nesne Gezgini" with pin and ×. × hides it; View > Gezgin brings it back at its width. The pin still slides it over the tabs.
 - [ ] Tabs are flat; the selected one has a 2 px accent line on top and merges into the pane. A test/production connection's tab has its colour as that line (unselected tabs: a fainter line) and the pane's top edge in it. No thick frame around the query.
 - [ ] On a first start (or with settings never changed) the density is compact; Settings > Görünüm > Yoğunluk: Normal sticks after restart.
+
+## SSMS-style toolbars (step 2)
+- [ ] Under the menu: the standard row (Yeni sorgu, Aç, Kaydet, Geri al, Yinele, Yeni bağlantı, Nesneye git, Geçmiş, Kayıtlı sorgular, Etkinlik izleyici), then the SQL row. Query tabs have no toolbar of their own.
+- [ ] Switching tabs: the SQL row shows that tab's connection, database and transaction mode. A details or DBA tab: the SQL row is greyed out.
+- [ ] Çalıştır, Ctrl+Enter, F5, Stop; database picker (filter, Enter, Esc) puts the caret back in the editor.
+- [ ] Format, "--", AB, ab and Undo/Redo act on the selected tab's editor, never on another tab.
+- [ ] Manual commit with an open transaction: Commit, Rollback and the warning on the SQL row; narrow the window: tools go into "…", Commit and Rollback stay whole.
+- [ ] Settings > Sorgu sekmeleri: no "Çalıştır düğmeleri" row any more.
