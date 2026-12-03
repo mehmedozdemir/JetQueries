@@ -225,6 +225,12 @@ public sealed class ShellRenderTests
             Assert.Equal(System.Windows.Media.Color.FromRgb(0x0B, 0x14, 0x1D), (System.Windows.Media.Color)Application.Current.FindResource("Color.Window"));
             ThemeManager.SetScheme(AppTheme.Dark, "Graphite", save: false);
             Assert.Equal(System.Windows.Media.Color.FromRgb(0x15, 0x17, 0x1C), (System.Windows.Media.Color)Application.Current.FindResource("Color.Window"));
+            // Studio (the default, as SSMS): Visual Studio's neutral grey window and blue accent.
+            Assert.Equal("Studio", ThemeManager.DarkSchemes[0]);
+            Assert.Equal("Studio", ThemeManager.LightSchemes[0]);
+            ThemeManager.SetScheme(AppTheme.Dark, "Studio", save: false);
+            Assert.Equal(System.Windows.Media.Color.FromRgb(0x1F, 0x1F, 0x1F), (System.Windows.Media.Color)Application.Current.FindResource("Color.Window"));
+            Assert.Equal(System.Windows.Media.Color.FromRgb(0x37, 0x94, 0xFF), (System.Windows.Media.Color)Application.Current.FindResource("Color.Accent"));
             ThemeManager.SetScheme(AppTheme.Dark, "Midnight", save: false);
 
             dialog.Close();
@@ -323,7 +329,7 @@ public sealed class ShellRenderTests
             return results;
         });
 
-        Assert.Equal(43, colours.Count); // 28 renderings and the 15 colour schemes
+        Assert.Equal(45, colours.Count); // 28 renderings and the 17 colour schemes
         Assert.All(colours, static pair => Assert.True(pair.Value > 12, $"{pair.Key} rendered only {pair.Value} distinct colours."));
     }
 

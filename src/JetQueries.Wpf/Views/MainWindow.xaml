@@ -113,6 +113,29 @@
                         </MenuItem>
                     </Menu>
 
+                    <!-- Search in the title bar (as SSMS's): opens the command palette -->
+                    <Button x:Name="TitleSearchBox" Click="OnCommandPaletteClick" WindowChrome.IsHitTestVisibleInChrome="True" Width="240" Height="24"
+                            Margin="8,0,0,0" Padding="8,0" Cursor="IBeam" HorizontalContentAlignment="Left" Focusable="False"
+                            ToolTip="{x:Static res:Strings.TitleSearchTip}" AutomationProperties.Name="{x:Static res:Strings.TitleSearchTip}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Box" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                                        CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Brush.BorderStrong}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{x:Static c:Icons.Search}" Style="{StaticResource Text.Icon}" FontSize="11" Foreground="{DynamicResource Brush.TextMuted}" Margin="0,0,8,0" />
+                            <TextBlock Text="{x:Static res:Strings.TitleSearch}" FontSize="{DynamicResource FontSize.Caption}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
                 </StackPanel>
 
                 <!-- The window's own caption buttons (the menu row is the title bar) -->

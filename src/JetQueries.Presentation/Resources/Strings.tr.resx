@@ -1574,4 +1574,8 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="ExplorerSchemaFolders" xml:space="preserve"><value>Şemalara göre grupla</value></data>
   <data name="ExplorerConnect" xml:space="preserve"><value>Bağlan</value></data>
   <data name="ExplorerConnectTip" xml:space="preserve"><value>Sunucuya bağlan: yeni bağlantı ya da içe aktarılanlar</value></data>
+  <data name="Scheme_Dark_Studio" xml:space="preserve"><value>Studio (SSMS gibi)</value></data>
+  <data name="Scheme_Light_Studio" xml:space="preserve"><value>Studio (SSMS gibi)</value></data>
+  <data name="TitleSearch" xml:space="preserve"><value>Ara (Ctrl+Shift+P)</value></data>
+  <data name="TitleSearchTip" xml:space="preserve"><value>Komut, menü ve ayarlarda ara</value></data>
 </root>
