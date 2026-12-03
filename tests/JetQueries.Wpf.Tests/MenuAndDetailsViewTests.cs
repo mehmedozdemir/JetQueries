@@ -195,9 +195,10 @@ public sealed class MenuAndDetailsViewTests
             window.Show();
             await EditorActionsTests.Idle();
 
-            // The query is framed in the production colour; no strip or name repeats it.
+            // The production colour is drawn by the documents pane (its top edge and the tab's line), not by a frame
+            // around the query; the query's tool tip names it.
             var frame = (Border)view.FindName("EnvironmentFrame");
-            Assert.Same(Application.Current.FindResource("Brush.Danger"), frame.BorderBrush);
+            Assert.Equal(new Thickness(0), frame.BorderThickness);
             Assert.Null(view.FindName("EnvironmentStrip"));
             Assert.Equal("ÜRETİM · Kartlar — canlı", frame.ToolTip);
 

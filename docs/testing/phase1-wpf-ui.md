@@ -888,3 +888,9 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Foreign keys: on two tables with a declared foreign key whose column names differ (`Orders.BuyerRef → Customers.Id`), `JOIN … ON ` offers `o.BuyerRef = c.Id` first, with "FK <name>" beside it. A two-column key comes as one `… AND …` line.
 - [ ] Self-join on a table with a self-referencing key (`Employees e JOIN Employees m ON `): both directions are offered.
 - [ ] Add a foreign key in the database, then Refresh in the explorer: the new key's condition is offered. Same on Oracle, PostgreSQL and SQLite.
+
+## SSMS-style shell (step 1)
+- [ ] Explorer and documents are flat panes with thin borders and small gaps; no rounded cards. Check light and dark.
+- [ ] The explorer's title row reads "Nesne Gezgini" with pin and ×. × hides it; View > Gezgin brings it back at its width. The pin still slides it over the tabs.
+- [ ] Tabs are flat; the selected one has a 2 px accent line on top and merges into the pane. A test/production connection's tab has its colour as that line (unselected tabs: a fainter line) and the pane's top edge in it. No thick frame around the query.
+- [ ] On a first start (or with settings never changed) the density is compact; Settings > Görünüm > Yoğunluk: Normal sticks after restart.

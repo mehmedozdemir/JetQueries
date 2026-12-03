@@ -177,62 +177,122 @@
 
     <!-- Small close button on a document tab. -->
     <Style x:Key="Btn.TabClose" TargetType="Button" BasedOn="{StaticResource Btn.Icon}">
-        <Setter Property="Width" Value="18" />
-        <Setter Property="Height" Value="18" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
         <Setter Property="FontSize" Value="8" />
-        <Setter Property="Margin" Value="8,0,-4,0" />
-        <Setter Property="c:Ui.CornerRadius" Value="9" />
+        <Setter Property="Margin" Value="8,0,-5,0" />
+        <Setter Property="c:Ui.CornerRadius" Value="2" />
         <Setter Property="c:Ui.Icon" Value="&#xE711;" />
         <Setter Property="Focusable" Value="False" />
     </Style>
 
-    <!-- A document tab: UiKit's tab, drawn in its connection's environment colour when it has one (tinted
-         background, a coloured top edge, and when selected a coloured outline that runs into the query's frame). -->
+    <!-- ========== Shell (SSMS / Visual Studio look): flat docked panes, 1 px borders, no rounding ========== -->
+
+    <!-- A docked pane: the explorer, the documents, the editor and results inside a query. -->
+    <Style x:Key="Pane" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!-- A tool window's title row: its name on the left, pin and close on the right. -->
+    <Style x:Key="ToolWindow.Header" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="10,0,3,0" />
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
+
+    <Style x:Key="Text.ToolWindowTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- Small square buttons of a tool window's title row (pin, close). -->
+    <Style x:Key="Btn.ToolWindow" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Icon}">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="c:Ui.CornerRadius" Value="3" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+
+    <!-- The document tabs: a flat strip on the window colour; the content is one pane the selected tab opens into. -->
+    <Style x:Key="Tabs.Document" TargetType="TabControl">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="1" Style="{StaticResource Pane}">
+                            <Grid>
+                                <ContentPresenter ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" />
+                                <!-- The selected tab's environment colour runs along the pane's top edge -->
+                                <Border Height="2" VerticalAlignment="Top" IsHitTestVisible="False"
+                                        Background="{Binding SelectedItem.Environment, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static v:EnvironmentFrameConverter.Instance}}" />
+                            </Grid>
+                        </Border>
+                        <!-- Above the pane, overlapping its top border by a pixel so the selected tab opens into it -->
+                        <TabPanel Grid.Row="0" IsItemsHost="True" Margin="0,0,34,-1" Panel.ZIndex="1" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A document tab (Visual Studio style): flat; the selected one takes the pane's colour and a 2 px top line in the
+         accent, or in its connection's environment colour; an unselected tab of a marked connection keeps a thin line
+         in that colour. -->
     <Style x:Key="Tab.Document" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Grid x:Name="Root" Background="Transparent" Margin="0,4,2,0">
-                        <Border x:Name="Shape" CornerRadius="7,7,0,0" Margin="0,0,0,-1" BorderThickness="0"
-                                Background="{Binding Environment, Converter={x:Static v:EnvironmentTintConverter.Instance}, ConverterParameter=0.16}"
-                                BorderBrush="{Binding Environment, Converter={x:Static v:EnvironmentFrameConverter.Instance}}" />
-                        <Border x:Name="SelectedTint" CornerRadius="7,7,0,0" Margin="0,0,0,-1" Visibility="Hidden"
-                                Background="{Binding Environment, Converter={x:Static v:EnvironmentTintConverter.Instance}, ConverterParameter=0.14}" />
-                        <Border x:Name="Hover" Background="Transparent" CornerRadius="7,7,0,0" />
-                        <Border x:Name="EnvironmentEdge" Height="2" CornerRadius="7,7,0,0" VerticalAlignment="Top"
+                    <Grid x:Name="Root" Background="Transparent" Margin="0,0,1,0">
+                        <Border x:Name="Shape" Background="Transparent" BorderBrush="Transparent" BorderThickness="1,1,1,0" />
+                        <Border x:Name="TopLine" Height="2" VerticalAlignment="Top" Visibility="Hidden" Background="{DynamicResource Brush.Accent}" />
+                        <Border x:Name="EnvironmentEdge" Height="2" VerticalAlignment="Top" Opacity="0.7"
                                 Background="{Binding Environment, Converter={x:Static v:EnvironmentFrameConverter.Instance}}" />
                         <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}">
-                            <TextBlock x:Name="Icon" Text="{TemplateBinding c:Ui.Icon}" Style="{StaticResource Text.Icon}" FontSize="13" Margin="0,0,7,0"
+                            <TextBlock x:Name="Icon" Text="{TemplateBinding c:Ui.Icon}" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,6,0"
                                        Foreground="{TemplateBinding Foreground}" />
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </StackPanel>
-                        <Border x:Name="Underline" Height="2" CornerRadius="1" VerticalAlignment="Bottom" Margin="8,0"
-                                Background="{DynamicResource Brush.Accent}" Visibility="Hidden" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="c:Ui.Icon" Value="{x:Null}">
                             <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Hover" Property="Background" Value="{DynamicResource Brush.Hover}" />
+                            <Setter TargetName="Shape" Property="Background" Value="{DynamicResource Brush.Hover}" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Underline" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="SelectedTint" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Shape" Property="BorderThickness" Value="2,2,2,0" />
+                            <Setter TargetName="Shape" Property="Background" Value="{DynamicResource Brush.Surface}" />
+                            <Setter TargetName="Shape" Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+                            <Setter TargetName="TopLine" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="EnvironmentEdge" Property="Opacity" Value="1" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter Property="Panel.ZIndex" Value="1" />
                         </Trigger>
-                        <!-- In an environment colour the outline marks the selected tab; the accent line would clash with it. -->
+                        <!-- In an environment colour that colour is the top line; the accent would clash with it. -->
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
                                 <Condition Binding="{Binding Environment, Converter={x:Static v:HasEnvironmentConverter.Instance}}" Value="True" />
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="Underline" Property="Visibility" Value="Hidden" />
-                            <Setter TargetName="EnvironmentEdge" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="TopLine" Property="Visibility" Value="Hidden" />
                         </MultiDataTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />

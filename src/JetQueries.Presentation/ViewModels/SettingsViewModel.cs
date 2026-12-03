@@ -67,13 +67,13 @@ public sealed record AppearanceSettings
     public bool CompactMode { get; init; }
 
     /// <summary>
-    /// The interface density, -2 (very compact) to 2 (spacious); null in settings saved before levels existed,
-    /// which then follow <see cref="CompactMode"/>.
+    /// The interface density, -2 (very compact) to 2 (spacious); null when never chosen, which means compact (the
+    /// SSMS-like default). Settings saved before levels existed stored normal as null, and so become compact too.
     /// </summary>
     public int? DensityLevel { get; init; }
 
     /// <summary>The density level in effect.</summary>
-    public int EffectiveDensity => Math.Clamp(DensityLevel ?? (CompactMode ? -1 : 0), -2, 2);
+    public int EffectiveDensity => Math.Clamp(DensityLevel ?? -1, -2, 2);
 
     /// <summary>
     /// Draw with the GPU (smoother scrolling). Off draws in software: about 160 MB less memory, more CPU while
@@ -561,8 +561,9 @@ public partial class SettingsViewModel : ObservableObject
         EditorFontSize = EditorFontSize,
         GridFontSize = GridFontSize,
         QueryButtonsInTab = QueryButtonPlace?.Value ?? true,
-        CompactMode = (Density?.Value ?? 0) < 0,
-        DensityLevel = Density?.Value is { } level and not 0 ? level : null, // normal is stored as before: no level
+        // Compact is the default and is stored as no level; any other level (normal included) is stored as it is.
+        CompactMode = false,
+        DensityLevel = Density?.Value is { } level and not -1 ? level : null,
         HardwareRendering = HardwareRendering,
         Language = Language?.Value ?? string.Empty,
         FetchSize = FetchSize,

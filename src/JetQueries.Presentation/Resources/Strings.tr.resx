@@ -1561,4 +1561,6 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="TabInfoSsh" xml:space="preserve"><value>SSH tüneli</value></data>
   <data name="TabInfoTransaction" xml:space="preserve"><value>Transaction</value></data>
   <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Açık, commit edilmedi</value></data>
+  <data name="ExplorerPanelTitle" xml:space="preserve"><value>Nesne Gezgini</value></data>
+  <data name="ExplorerCloseTip" xml:space="preserve"><value>Gezgini gizle (Görünüm &gt; Gezgin ile geri gelir)</value></data>
 </root>

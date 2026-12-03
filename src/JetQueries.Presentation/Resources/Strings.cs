@@ -508,6 +508,8 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string ExplorerCloseTip => Get(nameof(ExplorerCloseTip));
+    public static string ExplorerPanelTitle => Get(nameof(ExplorerPanelTitle));
     public static string TabInfoTransactionOpen => Get(nameof(TabInfoTransactionOpen));
     public static string TabInfoTransaction => Get(nameof(TabInfoTransaction));
     public static string TabInfoSsh => Get(nameof(TabInfoSsh));

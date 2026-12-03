@@ -6,22 +6,33 @@
              xmlns:vm="clr-namespace:JetQueries.Presentation.ViewModels;assembly=JetQueries.Presentation"
              xmlns:v="clr-namespace:JetQueries.Wpf.Views">
     <DockPanel>
+        <!-- Title row of the tool window (as in SSMS): its name; pin (docked or sliding over the tabs) and close -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource ToolWindow.Header}">
+            <DockPanel>
+                <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Btn.ToolWindow}" c:Ui.Icon="&#xE711;" FontSize="9"
+                        ToolTip="{x:Static res:Strings.ExplorerCloseTip}" AutomationProperties.Name="{x:Static res:Strings.ExplorerCloseTip}" />
+                <ToggleButton x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource Btn.ToolWindow}" Margin="0,0,1,0"
+                              c:Ui.Icon="&#xE718;" IsChecked="True" ToolTip="{x:Static res:Strings.ExplorerUnpinTip}" />
+                <TextBlock Text="{x:Static res:Strings.ExplorerPanelTitle}" Style="{StaticResource Text.ToolWindowTitle}" />
+            </DockPanel>
+        </Border>
+
         <!-- Actions on the selected node -->
-        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="6,4">
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4,3">
           <StackPanel>
             <!-- The everyday actions as icons; the rest (folder, edit, delete, import) under "More" -->
             <WrapPanel x:Name="Actions" Orientation="Horizontal">
-                <Button Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="{x:Static c:Icons.Add}"
+                <Button Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Add}"
                         Command="{Binding NewCommand}" ToolTip="{x:Static res:Strings.ConnectionNew}" />
-                <Button x:Name="ToggleConnectionButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="{x:Static c:Icons.Plug}"
+                <Button x:Name="ToggleConnectionButton" Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Plug}"
                         Command="{Binding ToggleConnectionCommand}" ToolTip="{Binding ToggleConnectionText}"
                         AutomationProperties.Name="{Binding ToggleConnectionText}" />
-                <Button Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="{x:Static c:Icons.Refresh}"
+                <Button Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Refresh}"
                         Command="{Binding ReloadSelectedCommand}" ToolTip="{x:Static res:Strings.ExplorerRefresh}" />
-                <Button Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="{x:Static c:Icons.Search}"
+                <Button Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Search}"
                         Command="{Binding DataContext.GoToObjectCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                         ToolTip="{x:Static res:Strings.GoToObjectTip}" />
-                <Button x:Name="MoreActionsButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE712;"
+                <Button x:Name="MoreActionsButton" Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="&#xE712;"
                         ToolTip="{x:Static res:Strings.ExplorerMoreActions}" Click="OnMoreActionsClick">
                     <Button.ContextMenu>
                         <ContextMenu x:Name="MoreActionsMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
@@ -47,9 +58,7 @@
                 </Button>
             </WrapPanel>
             <!-- Filter by name over what is loaded (Esc clears); expand, collapse, pin the panel -->
-            <DockPanel Margin="0,4,0,2">
-                <ToggleButton x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Width="24" Height="24" Margin="2,0,0,0"
-                              c:Ui.Icon="&#xE718;" IsChecked="True" ToolTip="{x:Static res:Strings.ExplorerUnpinTip}" />
+            <DockPanel Margin="0,3,0,1">
                 <Button x:Name="CollapseAllButton" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Width="24" Height="24" Margin="2,0,0,0"
                         c:Ui.Icon="&#xE70E;" Command="{Binding CollapseAllCommand}" ToolTip="{x:Static res:Strings.ExplorerCollapseAll}"
                         Visibility="{Binding IsEmpty, Converter={x:Static v:InverseBoolToVisibilityConverter.Instance}}" />
