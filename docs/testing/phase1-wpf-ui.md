@@ -917,3 +917,8 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] "…" > Şemalara göre grupla: database > dbo > Tablolar again; restart: the choice is kept. Turn it off again.
 - [ ] PostgreSQL: the same layout (public.x). Oracle: a schema shows Tablolar, Görünümler, Eş anlamlılar, Programlanabilirlik (with Paketler).
 - [ ] Explorer toolbar: "Bağlan ▾" opens New connection / Import connections. Unopened folders show no "()".
+
+## Studio scheme and title-bar search (step 5)
+- [ ] Settings > Görünüm > Renk şeması: "Studio (SSMS gibi)" first in both themes. Dark: grey window, slightly lighter panes, blue accent; keywords blue, strings red-brown, comments green. Light: white panes, blue keywords, red strings, green comments.
+- [ ] A fresh profile starts in Studio; a scheme chosen before stays.
+- [ ] Title bar: "Ara (Ctrl+Shift+P)" box beside the menu; a click opens the command palette; the window can still be dragged by the empty title bar.

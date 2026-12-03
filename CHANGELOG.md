@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- "Studio (SSMS gibi)" colour scheme for both themes, the new default (step 5 of the interface update): Visual Studio's neutral greys (panes a step lighter than the window), its blue accent, and SSMS's syntax colours (blue keywords, red strings, green comments). UiKit: Themes/Schemes/Dark.Studio.xaml and Light.Studio.xaml, first in ThemeManager's scheme lists. A scheme chosen before is kept.
+- A search box in the title bar (as SSMS's "Search"), opening the command palette (Ctrl+Shift+P).
 - Editor info bar under the SQL (as in SSMS): zoom (click for 100 %), "No issues found" or the number of underlined errors, line and column, indentation, line endings (CRLF/LF) and the file's encoding (UTF-8, UTF-8 BOM, UTF-16).
 - Change bar beside the line numbers: yellow for lines changed since the last save, green for lines changed and saved since the query was opened (compared line by line when typing pauses).
 - Connection status bar at the bottom of each query, in its environment's colour (production red, test amber, development green; quiet grey without one): the run's status ("Connected.", "3 rows · 12 ms", errors), then server, user, database and the run's time (00:00:03, ticking while it runs).

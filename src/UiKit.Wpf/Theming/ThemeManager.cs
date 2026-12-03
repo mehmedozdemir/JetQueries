@@ -23,10 +23,10 @@ public enum AppTheme
 public static class ThemeManager
 {
     /// <summary>The dark schemes; the first is the default.</summary>
-    public static IReadOnlyList<string> DarkSchemes { get; } = ["Midnight", "Graphite", "Ocean", "Contrast", "Slate", "Frost", "Mocha", "Forest"];
+    public static IReadOnlyList<string> DarkSchemes { get; } = ["Studio", "Midnight", "Graphite", "Ocean", "Contrast", "Slate", "Frost", "Mocha", "Forest"];
 
     /// <summary>The light schemes; the first is the default.</summary>
-    public static IReadOnlyList<string> LightSchemes { get; } = ["Paper", "Sky", "Sand", "Contrast", "Sepia", "Sage", "Mist"];
+    public static IReadOnlyList<string> LightSchemes { get; } = ["Studio", "Paper", "Sky", "Sand", "Contrast", "Sepia", "Sage", "Mist"];
 
     private const string DarkBase = "Graphite";
     private const string LightBase = "Paper";
@@ -36,10 +36,10 @@ public static class ThemeManager
     public static AppTheme Current { get; private set; } = AppTheme.Dark;
 
     /// <summary>The scheme the dark theme shows.</summary>
-    public static string DarkScheme { get; private set; } = "Midnight";
+    public static string DarkScheme { get; private set; } = "Studio";
 
     /// <summary>The scheme the light theme shows.</summary>
-    public static string LightScheme { get; private set; } = "Paper";
+    public static string LightScheme { get; private set; } = "Studio";
 
     /// <summary>Chooses the scheme of a theme (shown at once when that theme is showing) and remembers it.</summary>
     public static void SetScheme(AppTheme theme, string scheme, bool save = true)

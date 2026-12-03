@@ -508,6 +508,8 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string TitleSearchTip => Get(nameof(TitleSearchTip));
+    public static string TitleSearch => Get(nameof(TitleSearch));
     public static string ExplorerConnectTip => Get(nameof(ExplorerConnectTip));
     public static string ExplorerConnect => Get(nameof(ExplorerConnect));
     public static string ExplorerSchemaFolders => Get(nameof(ExplorerSchemaFolders));

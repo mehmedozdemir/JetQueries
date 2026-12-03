@@ -1574,4 +1574,8 @@ Their stored passwords are removed too.</value></data>
   <data name="ExplorerSchemaFolders" xml:space="preserve"><value>Group by schema</value></data>
   <data name="ExplorerConnect" xml:space="preserve"><value>Connect</value></data>
   <data name="ExplorerConnectTip" xml:space="preserve"><value>Connect to a server: a new connection or imported ones</value></data>
+  <data name="Scheme_Dark_Studio" xml:space="preserve"><value>Studio (as SSMS)</value></data>
+  <data name="Scheme_Light_Studio" xml:space="preserve"><value>Studio (as SSMS)</value></data>
+  <data name="TitleSearch" xml:space="preserve"><value>Search (Ctrl+Shift+P)</value></data>
+  <data name="TitleSearchTip" xml:space="preserve"><value>Search commands, menus and settings</value></data>
 </root>
