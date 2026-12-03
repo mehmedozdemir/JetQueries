@@ -183,6 +183,19 @@
         <Setter Property="Focusable" Value="False" />
     </Style>
 
+    <!-- A document tab's close button: shown on the selected tab and on the tab under the mouse only (Visual Studio). -->
+    <Style x:Key="Btn.TabClose.Document" TargetType="Button" BasedOn="{StaticResource Btn.TabClose}">
+        <Setter Property="Opacity" Value="0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Opacity" Value="1" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Opacity" Value="1" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- ========== Shell (SSMS / Visual Studio look): flat docked panes, 1 px borders, no rounding ========== -->
 
     <!-- A part of the editor's info bar (zoom, issues, line and column, indentation, line endings, encoding). -->
@@ -279,21 +292,24 @@
         </Setter>
     </Style>
 
-    <!-- A document tab (Visual Studio style): flat; the selected one takes the pane's colour and a 2 px top line in the
-         accent, or in its connection's environment colour; an unselected tab of a marked connection keeps a thin line
-         in that colour. -->
+    <!-- A document tab (Visual Studio / SSMS style): flat text on the window colour, no borders; hovering tints it; the
+         selected tab takes the pane's colour with 1 px sides and a 2 px top line in the accent, or in its connection's
+         environment colour, and opens into the pane below. -->
     <Style x:Key="Tab.Document" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="Padding" Value="12,0,8,0" />
+        <Setter Property="MinHeight" Value="30" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Grid x:Name="Root" Background="Transparent" Margin="0,0,1,0">
-                        <Border x:Name="Shape" Background="Transparent" BorderBrush="Transparent" BorderThickness="1,1,1,0" />
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border x:Name="Shape" Background="Transparent" BorderBrush="Transparent" BorderThickness="1,0,1,0" />
                         <Border x:Name="TopLine" Height="2" VerticalAlignment="Top" Visibility="Hidden" Background="{DynamicResource Brush.Accent}" />
-                        <Border x:Name="EnvironmentEdge" Height="2" VerticalAlignment="Top" Opacity="0.7"
+                        <Border x:Name="EnvironmentLine" Height="2" VerticalAlignment="Top" Visibility="Hidden"
                                 Background="{Binding Environment, Converter={x:Static v:EnvironmentFrameConverter.Instance}}" />
-                        <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}">
-                            <TextBlock x:Name="Icon" Text="{TemplateBinding c:Ui.Icon}" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,6,0"
+                        <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                            <TextBlock x:Name="Icon" Text="{TemplateBinding c:Ui.Icon}" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,7,0"
                                        Foreground="{TemplateBinding Foreground}" />
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </StackPanel>
@@ -310,7 +326,8 @@
                             <Setter TargetName="Shape" Property="Background" Value="{DynamicResource Brush.Surface}" />
                             <Setter TargetName="Shape" Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
                             <Setter TargetName="TopLine" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="EnvironmentEdge" Property="Opacity" Value="1" />
+                            <Setter TargetName="EnvironmentLine" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Brush.Accent}" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
                             <Setter Property="Panel.ZIndex" Value="1" />
                         </Trigger>

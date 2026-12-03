@@ -303,22 +303,6 @@ public sealed class HasEnvironmentConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>
-/// The tab's dot: shown for a connection without an environment (it says "connected"); a development, test or
-/// production tab is already tinted in its colour, so a dot would only repeat it.
-/// </summary>
-public sealed class TabDotVisibilityConverter : IValueConverter
-{
-    public static TabDotVisibilityConverter Instance { get; } = new();
-
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is ConnectionEnvironment environment && !(bool)HasEnvironmentConverter.Instance.Convert(environment, typeof(bool), null, culture)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
 /// <summary>A run shortcut shown in the empty results area.</summary>
 public sealed record RunHint(string Keys, string Text)
 {

@@ -922,3 +922,9 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Settings > Görünüm > Renk şeması: "Studio (SSMS gibi)" first in both themes. Dark: grey window, slightly lighter panes, blue accent; keywords blue, strings red-brown, comments green. Light: white panes, blue keywords, red strings, green comments.
 - [ ] A fresh profile starts in Studio; a scheme chosen before stays.
 - [ ] Title bar: "Ara (Ctrl+Shift+P)" box beside the menu; a click opens the command palette; the window can still be dragged by the empty title bar.
+
+## Document tabs (Visual Studio style)
+- [ ] Unselected tabs: plain grey text on the window colour, no borders, no coloured top edges; hovering tints the tab and shows its ×.
+- [ ] The selected tab: pane colour, thin sides, 2 px top line in blue (or red/amber/green on a production/test/development connection), blue icon; it opens into the editor below.
+- [ ] A connected tab shows a dot in its environment colour (grey without one); a pinned tab shows its pin instead of ×; middle click still closes a tab.
+- [ ] Both themes, Studio and one other scheme.

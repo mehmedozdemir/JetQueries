@@ -150,12 +150,12 @@
                                 </ToolTip.ContentTemplateSelector>
                             </ToolTip>
                         </StackPanel.ToolTip>
-                        <!-- Connected, without an environment; a marked connection's tab is tinted in its colour instead -->
+                        <!-- Connected: a dot in the connection's environment colour (grey when it has none) -->
                         <Ellipse x:Name="EnvironmentDot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
                                  Fill="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}"
-                                 Visibility="{Binding Environment, Converter={x:Static v:TabDotVisibilityConverter.Instance}}" />
+                                 Visibility="{Binding Environment, Converter={x:Static v:NotNullToVisibilityConverter.Instance}}" />
                         <TextBlock Text="{Binding HeaderText}" VerticalAlignment="Center" MaxWidth="300" TextTrimming="CharacterEllipsis" />
-                        <Button Style="{StaticResource Btn.TabClose}" ToolTip="{x:Static res:Strings.QueryClose}"
+                        <Button Style="{StaticResource Btn.TabClose.Document}" ToolTip="{x:Static res:Strings.QueryClose}"
                                 Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}" CommandParameter="{Binding}"
                                 Visibility="{Binding IsPinned, Converter={x:Static v:FalseToVisibleConverter.Instance}}" />
                         <!-- A pinned tab shows its pin instead of the close button; clicking it unpins. -->
@@ -169,7 +169,7 @@
 
         <!-- New query at the end of the tab row (the main toolbar no longer repeats the menu's commands) -->
         <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Add}" Command="{Binding NewQueryCommand}"
-                ToolTip="{x:Static res:Strings.QueryNewTip}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,2,0" Width="28" Height="26"
+                ToolTip="{x:Static res:Strings.QueryNewTip}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Width="28" Height="26"
                 Visibility="{Binding Tabs.Count, Converter={x:Static v:ZeroToCollapsedConverter.Instance}}" />
     </Grid>
 </UserControl>
