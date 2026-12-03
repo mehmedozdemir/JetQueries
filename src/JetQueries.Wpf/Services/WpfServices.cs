@@ -111,8 +111,6 @@ public sealed class AppearanceService : IAppearanceService
         resources["Space.Page.Compact"] = UiKit.Theming.Density.Pad(new Thickness(8, 6, 8, 0), new Thickness(6, 4, 6, 0), level);
 
         // Run, Cancel, Save: icons in each tab, or text buttons in the main toolbar.
-        resources["QueryButtons.Tab"] = settings.QueryButtonsInTab ? Visibility.Visible : Visibility.Collapsed;
-        resources["QueryButtons.Toolbar"] = settings.QueryButtonsInTab ? Visibility.Collapsed : Visibility.Visible;
 
         // DBA screens: the "i" buttons that explain what a tile, chart or list shows.
         resources["DbaHelp.Visibility"] = settings.DbaHelp ? Visibility.Visible : Visibility.Collapsed;

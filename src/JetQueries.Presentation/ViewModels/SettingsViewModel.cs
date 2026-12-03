@@ -30,7 +30,10 @@ public sealed record AppearanceSettings
     /// <summary>Text size of result grids at 100 % zoom.</summary>
     public double GridFontSize { get; init; } = 13;
 
-    /// <summary>Run, Cancel and Save as icons in each query tab (true) or with text in the main toolbar (false).</summary>
+    /// <summary>
+    /// No longer used: Run, Cancel and Save are on the main window's SQL toolbar (as in SSMS). Kept so that saved
+    /// settings still read.
+    /// </summary>
     public bool QueryButtonsInTab { get; init; } = true;
 
     /// <summary>Rows fetched per page in a new query tab (DBeaver's fetch size).</summary>

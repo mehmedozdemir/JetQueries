@@ -8,8 +8,8 @@ using UiKit.Theming;
 namespace JetQueries.Wpf.Tests;
 
 /// <summary>
-/// On a narrow tab the query toolbar gets compact instead of cutting off its right end: Commit and Rollback are
-/// always whole.
+/// The SQL toolbar of the main window acts on the selected query's editor; on a narrow window it gets compact
+/// instead of cutting off its right end: Commit and Rollback are always whole.
 /// </summary>
 [Collection(WpfUi.Name)]
 public sealed class QueryToolbarTests
@@ -35,11 +35,23 @@ public sealed class QueryToolbarTests
             await query.RefreshTransactionAsync();
             query.Text = "UPDATE dbo.Cards SET Balance = 0 WHERE Id = 42";
 
-            var view = new QueryDocumentView { DataContext = query };
-            var window = new Window { Content = view, Width = 1600, Height = 300, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+            var view = new QueryToolbarView { DataContext = query };
+            var editor = new QueryDocumentView { DataContext = query, Height = 200 };
+            var panel = new DockPanel();
+            DockPanel.SetDock(view, Dock.Top);
+            panel.Children.Add(view);
+            panel.Children.Add(editor);
+            var window = new Window { Content = panel, Width = 1600, Height = 300, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             await EditorActionsTests.Idle();
             Assert.True(query.ShowTransactionButtons);
+
+            // Its editing buttons act on the query's editor: "--" comments the line out.
+            var comment = EditorActionsTests.All<Button>(view).First(static b => b.Tag as string == "Comment");
+            comment.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await EditorActionsTests.Idle();
+            Assert.StartsWith("--", query.Text, StringComparison.Ordinal);
+            Assert.Same(editor, QueryToolbarView.ViewOf(window, query));
 
             var toolbar = (DockPanel)view.FindName("QueryToolbar");
             var rollback = (Button)view.FindName("RollbackButton");
@@ -66,15 +78,15 @@ public sealed class QueryToolbarTests
             }
 
             // Full when there is room, then more compact as the tab narrows, never back and forth.
-            Assert.Equal(QueryDocumentView.FullToolbar, steps[0]);
-            Assert.True(steps[^1] >= QueryDocumentView.EditToolsInMenu, string.Join(",", steps));
+            Assert.Equal(QueryToolbarView.FullToolbar, steps[0]);
+            Assert.True(steps[^1] >= QueryToolbarView.EditToolsInMenu, string.Join(",", steps));
             Assert.Equal(steps.Order(), steps);
 
             // The editing tools are then in the "more" menu; widening brings them back.
             Assert.Equal(Visibility.Visible, ((FrameworkElement)view.FindName("EditToolsMore")).Visibility);
             window.Width = 1600;
             await EditorActionsTests.Idle();
-            Assert.Equal(QueryDocumentView.FullToolbar, view.ToolbarStep);
+            Assert.Equal(QueryToolbarView.FullToolbar, view.ToolbarStep);
             Assert.Equal(Visibility.Collapsed, ((FrameworkElement)view.FindName("EditToolsMore")).Visibility);
             Assert.True(((FrameworkElement)view.FindName("CommitLabel")).IsVisible);
             window.Close();

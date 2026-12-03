@@ -179,6 +179,15 @@ public partial class MainWindow : Window
         }
     }
 
+    // Undo / redo on the standard toolbar: the selected query's editor.
+    private void OnEditorAction(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string action } && DataContext is MainWindowViewModel { Documents.Selected: { } query })
+        {
+            QueryToolbarView.ViewOf(this, query)?.Perform(action);
+        }
+    }
+
     // The explorer's close button: as View > Explorer unchecked.
     private void OnExplorerCloseClick(object sender, RoutedEventArgs e)
     {

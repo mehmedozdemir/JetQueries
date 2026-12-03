@@ -1,15 +1,18 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace JetQueries.Wpf.Views;
 
 /// <summary>
-/// The query toolbar on a narrow tab: rather than cutting off its right end (where Commit and Rollback are), it
-/// gets compact step by step until it fits.
+/// The SQL editor toolbar of the main window (SSMS's second row), bound to the selected query tab. Its editing
+/// buttons act on that tab's editor. On a narrow window, rather than cutting off its right end (where Commit and
+/// Rollback are), it gets compact step by step until it fits.
 /// </summary>
-public partial class QueryDocumentView
+public partial class QueryToolbarView : UserControl
 {
     /// <summary>The compact steps: 0 full, then each one on top of the ones before.</summary>
     internal const int FullToolbar = 0, NarrowDatabaseBox = 1, EditToolsInMenu = 2, TransactionIconsOnly = 3, NarrowConnectionBox = 4;
@@ -28,6 +31,132 @@ public partial class QueryDocumentView
 
     /// <summary>The compact step the toolbar is at (for tests).</summary>
     internal int ToolbarStep { get; private set; }
+
+    public QueryToolbarView()
+    {
+        InitializeComponent();
+        SetUpCompactToolbar();
+    }
+
+    /// <summary>The query view showing <paramref name="query"/> under <paramref name="root"/> (its editor), if one is shown.</summary>
+    internal static QueryDocumentView? ViewOf(DependencyObject? root, object? query)
+    {
+        if (root is null || query is null)
+        {
+            return null;
+        }
+
+        if (root is QueryDocumentView view && ReferenceEquals(view.DataContext, query) && view.IsVisible)
+        {
+            return view;
+        }
+
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            if (ViewOf(VisualTreeHelper.GetChild(root, i), query) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    // The selected query's view in this window.
+    private QueryDocumentView? ActiveView() => ViewOf(Window.GetWindow(this), DataContext);
+
+    private void OnToolbarEdit(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tag })
+        {
+            ActiveView()?.Perform(tag);
+        }
+    }
+
+    private void OnMenuEdit(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string tag })
+        {
+            ActiveView()?.Perform(tag);
+        }
+    }
+
+    // The database picker: opening clears the filter and puts the caret in it; Down goes to the list, Enter takes
+    // the highlighted (or first) database, Esc closes.
+    private void OnDatabasePickerOpened(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is QueryDocumentViewModel viewModel)
+        {
+            viewModel.DatabaseFilter = string.Empty;
+        }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            DatabaseFilterBox.Focus();
+            Keyboard.Focus(DatabaseFilterBox);
+            if (DatabaseList.SelectedItem is { } current)
+            {
+                DatabaseList.ScrollIntoView(current);
+            }
+        }, DispatcherPriority.Input);
+    }
+
+    private void OnDatabaseFilterKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Down when DatabaseList.Items.Count > 0:
+                DatabaseList.SelectedIndex = Math.Max(0, DatabaseList.SelectedIndex);
+                (DatabaseList.ItemContainerGenerator.ContainerFromIndex(DatabaseList.SelectedIndex) as UIElement)?.Focus();
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                ChooseDatabase(DatabaseList.SelectedItem as string ?? (DatabaseList.Items.Count > 0 ? DatabaseList.Items[0] as string : null));
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                DatabaseBox.IsChecked = false;
+                e.Handled = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void OnDatabaseListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ChooseDatabase(DatabaseList.SelectedItem as string);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            DatabaseBox.IsChecked = false;
+            e.Handled = true;
+        }
+    }
+
+    private void OnDatabaseListClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(DatabaseList, source) is ListBoxItem { DataContext: string name })
+        {
+            ChooseDatabase(name);
+        }
+    }
+
+    /// <summary>Switches the selected query to <paramref name="name"/>, closes the picker and goes back to the editor.</summary>
+    internal void ChooseDatabase(string? name)
+    {
+        if (name is not null && DataContext is QueryDocumentViewModel viewModel)
+        {
+            viewModel.SelectedDatabase = name;
+        }
+
+        DatabaseBox.IsChecked = false;
+        ActiveView()?.FocusEditor();
+    }
 
     private void SetUpCompactToolbar()
     {
