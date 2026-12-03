@@ -42,6 +42,7 @@ public partial class MainWindow : Window
 
         // The explorer's pin; a click elsewhere closes it while it floats.
         ExplorerView.PinButton.Click += OnExplorerPinClick;
+        ExplorerView.CloseButton.Click += OnExplorerCloseClick;
         PreviewMouseDown += OnShellPreviewMouseDown;
 
         // The explorer comes back as it was left (shown or hidden, pinned or not, and its width).
@@ -178,6 +179,13 @@ public partial class MainWindow : Window
         }
     }
 
+    // The explorer's close button: as View > Explorer unchecked.
+    private void OnExplorerCloseClick(object sender, RoutedEventArgs e)
+    {
+        ExplorerMenuItem.IsChecked = false;
+        OnToggleExplorer(sender, e);
+    }
+
     // A width is remembered once the splitter is let go (closing the window may not wait for a write).
     private void OnExplorerResized(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
     {
@@ -200,7 +208,7 @@ public partial class MainWindow : Window
         ExplorerSplitter.Visibility = docked ? Visibility.Visible : Visibility.Collapsed;
         ExplorerColumn.MinWidth = docked ? 200 : 0;
         ExplorerColumn.Width = docked ? _explorerWidth : new GridLength(0);
-        SplitterColumn.Width = new GridLength(docked ? 8 : 0);
+        SplitterColumn.Width = new GridLength(docked ? 5 : 0);
         ExplorerRail.Visibility = shown && !_explorerPinned ? Visibility.Visible : Visibility.Collapsed;
         if (!floating)
         {

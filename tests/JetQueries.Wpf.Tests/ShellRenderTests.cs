@@ -243,7 +243,7 @@ public sealed class ShellRenderTests
             results["window-large"] = Capture(window, Path.Combine(directory, "wpf-window-large-dark.png"));
 
             // Compact density: the same window, lower controls and rows, the same text size.
-            appearance.Apply(new AppearanceSettings());
+            appearance.Apply(new AppearanceSettings { DensityLevel = 0 });
             connections.FilterText = string.Empty;
             await Idle();
             var normalHeight = Find<System.Windows.Controls.TreeView>(window).Items.Count > 0 ? ((FrameworkElement)Find<System.Windows.Controls.TreeView>(window).ItemContainerGenerator.ContainerFromIndex(0)).ActualHeight : 0;

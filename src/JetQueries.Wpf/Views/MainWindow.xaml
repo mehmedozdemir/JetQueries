@@ -147,16 +147,17 @@
         </Border>
 
         <!-- ================= Body ================= -->
-        <Grid Grid.Row="1" Margin="{DynamicResource Space.Page.Compact}">
+        <!-- Flat docked panes on the window colour, 5 px apart (as in SSMS / Visual Studio) -->
+        <Grid Grid.Row="1" Margin="5,0,5,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="ExplorerColumn" Width="280" MinWidth="200" />
-                <ColumnDefinition x:Name="SplitterColumn" Width="8" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="5" />
                 <ColumnDefinition Width="*" MinWidth="320" />
             </Grid.ColumnDefinitions>
 
             <!-- Unpinned explorer: a narrow rail at the left edge; clicking it opens the panel over the tabs -->
-            <Border x:Name="ExplorerRail" Visibility="Collapsed" Width="30" Margin="0,0,6,0" Style="{StaticResource Card.Surface}">
+            <Border x:Name="ExplorerRail" Visibility="Collapsed" Width="28" Margin="0,0,5,0" Style="{StaticResource Pane}">
                 <ToggleButton x:Name="ExplorerRailButton" Style="{StaticResource Btn.Icon}" Width="30" Height="Auto" VerticalAlignment="Stretch"
                               VerticalContentAlignment="Top" Padding="0,10,0,0" Click="OnExplorerRailClick"
                               ToolTip="{x:Static res:Strings.ExplorerShowTip}" AutomationProperties.Name="{x:Static res:Strings.MenuExplorer}">
@@ -172,18 +173,18 @@
             </Border>
 
             <!-- Explorer (the history has its own window: Tools, Query history). Unpinned, it floats over the tabs while open. -->
-            <Border x:Name="ExplorerPanel" Grid.Column="1" Style="{StaticResource Card.Surface}" Panel.ZIndex="10" KeyDown="OnExplorerPanelKeyDown">
+            <Border x:Name="ExplorerPanel" Grid.Column="1" Style="{StaticResource Pane}" Panel.ZIndex="10" KeyDown="OnExplorerPanelKeyDown">
                 <v:ConnectionsView x:Name="ExplorerView" DataContext="{Binding Connections}" />
             </Border>
 
-            <GridSplitter x:Name="ExplorerSplitter" Grid.Column="2" Width="8" DragCompleted="OnExplorerResized" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" />
+            <GridSplitter x:Name="ExplorerSplitter" Grid.Column="2" Width="5" DragCompleted="OnExplorerResized" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" />
 
             <!-- Query tabs -->
             <v:DocumentsView Grid.Column="3" DataContext="{Binding Documents}" />
         </Grid>
 
         <!-- ================= Status bar ================= -->
-        <DockPanel Grid.Row="2" Height="26" Margin="10,0">
+        <DockPanel Grid.Row="2" Height="24" Margin="8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                 <TextBlock Text="{Binding Documents.Selected.Status}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.Text}" />
                 <!-- The structure read ahead for IntelliSense: why the first list may take a moment -->

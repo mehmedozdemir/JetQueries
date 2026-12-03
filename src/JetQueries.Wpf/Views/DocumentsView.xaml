@@ -22,7 +22,7 @@
         </StackPanel>
 
         <!-- Query tabs and object details tabs, side by side -->
-        <TabControl x:Name="Tabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+        <TabControl x:Name="Tabs" Style="{StaticResource Tabs.Document}" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                     Visibility="{Binding Tabs.Count, Converter={x:Static v:ZeroToCollapsedConverter.Instance}}">
             <TabControl.ContentTemplateSelector>
                 <v:DocumentTemplateSelector>
@@ -33,37 +33,37 @@
                     </v:DocumentTemplateSelector.Query>
                     <v:DocumentTemplateSelector.Details>
                         <DataTemplate>
-                            <v:ObjectDetailsView Margin="0,6,0,0" />
+                            <v:ObjectDetailsView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Details>
                     <v:DocumentTemplateSelector.Key>
                         <DataTemplate>
-                            <v:KeyValueView Margin="0,6,0,0" />
+                            <v:KeyValueView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Key>
                     <v:DocumentTemplateSelector.Activity>
                         <DataTemplate>
-                            <v:ActivityMonitorView Margin="0,6,0,0" />
+                            <v:ActivityMonitorView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Activity>
                     <v:DocumentTemplateSelector.Performance>
                         <DataTemplate>
-                            <v:PerformanceView Margin="0,6,0,0" />
+                            <v:PerformanceView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Performance>
                     <v:DocumentTemplateSelector.Dashboard>
                         <DataTemplate>
-                            <v:DashboardView Margin="0,6,0,0" />
+                            <v:DashboardView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Dashboard>
                     <v:DocumentTemplateSelector.Health>
                         <DataTemplate>
-                            <v:HealthCheckView Margin="0,6,0,0" />
+                            <v:HealthCheckView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.Health>
                     <v:DocumentTemplateSelector.DatabaseDetail>
                         <DataTemplate>
-                            <v:DatabaseDetailView Margin="0,6,0,0" />
+                            <v:DatabaseDetailView Margin="6" />
                         </DataTemplate>
                     </v:DocumentTemplateSelector.DatabaseDetail>
                 </v:DocumentTemplateSelector>
@@ -169,7 +169,7 @@
 
         <!-- New query at the end of the tab row (the main toolbar no longer repeats the menu's commands) -->
         <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Add}" Command="{Binding NewQueryCommand}"
-                ToolTip="{x:Static res:Strings.QueryNewTip}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0"
+                ToolTip="{x:Static res:Strings.QueryNewTip}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,2,0" Width="28" Height="26"
                 Visibility="{Binding Tabs.Count, Converter={x:Static v:ZeroToCollapsedConverter.Instance}}" />
     </Grid>
 </UserControl>

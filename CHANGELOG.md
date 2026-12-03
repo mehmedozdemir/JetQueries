@@ -21,6 +21,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- Shell in the SSMS / Visual Studio style (step 1 of the interface update): flat docked panes with 1 px borders and 5 px gaps instead of rounded cards; the explorer has a title row ("Nesne Gezgini") with its pin and a close button; document tabs are flat, the selected one takes the pane's colour with a 2 px accent line on top. A connection's environment colour is that top line (thinner on unselected tabs) and the documents pane's top edge, replacing the thick rounded frame around the query. The editor and results are flat panes.
+- Compact density is the default when none was chosen (settings saved with the old "normal" default become compact too); Settings > Appearance still offers every level.
 - A column chosen in a join's `ON` condition (or an `AND`/`OR` of it) no longer gets ` = N''` / ` = ''`: those compare columns with columns. WHERE, HAVING and SET keep it.
 - Connection editor: every box lines up on two equal columns (the name and the environment have rows of their own, so all four environment choices fit), text starts the same distance inside text boxes and lists, and the "no credential store" note sits right under "save password".
 - Record view: column names in regular weight on the same line as their values.

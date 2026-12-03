@@ -1561,4 +1561,6 @@ Their stored passwords are removed too.</value></data>
   <data name="TabInfoSsh" xml:space="preserve"><value>SSH tunnel</value></data>
   <data name="TabInfoTransaction" xml:space="preserve"><value>Transaction</value></data>
   <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Open, not committed</value></data>
+  <data name="ExplorerPanelTitle" xml:space="preserve"><value>Object Explorer</value></data>
+  <data name="ExplorerCloseTip" xml:space="preserve"><value>Hide the explorer (View &gt; Explorer shows it again)</value></data>
 </root>
