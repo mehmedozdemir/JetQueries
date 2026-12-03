@@ -909,3 +909,11 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] At the bottom of each query: a bar in the connection's environment colour (production red, test amber with dark text, development green, grey without one) with "Bağlandı.", then server, user, database, 00:00:00.
 - [ ] Run a long query: the clock ticks; at the end the bar shows "N satır · süre"; an error shows its message. Switching tabs shows each tab's own bar.
 - [ ] The window's status bar reads "Hazır"; IntelliSense reading and updates still show there.
+
+## SSMS-style object explorer (step 4)
+- [ ] SQL Server: expand a database: Tablolar, Görünümler, Eş anlamlılar, Programlanabilirlik (closed). Tablolar lists dbo.X and other schemas' tables (sales.Y) together; Programlanabilirlik holds Prosedürler, Fonksiyonlar, Sıralar, Tipler.
+- [ ] Double-click / Select rows / Script / Ctrl+Click details on "dbo.X" work as before; Go to object (Ctrl+Shift+N) finds tables inside these folders.
+- [ ] The filter finds a table by its own name ("Cards" finds dbo.Cards).
+- [ ] "…" > Şemalara göre grupla: database > dbo > Tablolar again; restart: the choice is kept. Turn it off again.
+- [ ] PostgreSQL: the same layout (public.x). Oracle: a schema shows Tablolar, Görünümler, Eş anlamlılar, Programlanabilirlik (with Paketler).
+- [ ] Explorer toolbar: "Bağlan ▾" opens New connection / Import connections. Unopened folders show no "()".

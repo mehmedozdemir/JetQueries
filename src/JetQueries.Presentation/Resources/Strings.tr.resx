@@ -1570,4 +1570,8 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="WindowReady" xml:space="preserve"><value>Hazır</value></data>
   <data name="EditorChangesUnsaved" xml:space="preserve"><value>Son kayıttan beri değişti</value></data>
   <data name="EditorChangesSaved" xml:space="preserve"><value>Değişti ve kaydedildi</value></data>
+  <data name="CategoryProgrammability" xml:space="preserve"><value>Programlanabilirlik</value></data>
+  <data name="ExplorerSchemaFolders" xml:space="preserve"><value>Şemalara göre grupla</value></data>
+  <data name="ExplorerConnect" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="ExplorerConnectTip" xml:space="preserve"><value>Sunucuya bağlan: yeni bağlantı ya da içe aktarılanlar</value></data>
 </root>

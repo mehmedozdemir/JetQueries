@@ -11,7 +11,11 @@ namespace JetQueries.Presentation.ViewModels;
 
 /// <summary>What the nodes under an open connection need to load their children.</summary>
 /// <param name="Favorites">The pinned objects; none without.</param>
-public sealed record ExplorerContext(ConnectionSession Session, IMetadataService Metadata, IJobQueue Jobs, FavoriteObjects? Favorites = null);
+/// <param name="SchemaFolders">
+/// Schemas as folders under a database; false lists a database's objects of every schema in its Tables, Views…
+/// folders as "schema.name" (as SSMS does).
+/// </param>
+public sealed record ExplorerContext(ConnectionSession Session, IMetadataService Metadata, IJobQueue Jobs, FavoriteObjects? Favorites = null, bool SchemaFolders = false);
 
 /// <summary>A row that only says something: "Loading…", "(empty)" or why loading failed.</summary>
 public sealed class MessageNodeViewModel(string text, bool isError = false) : ExplorerNodeViewModel(text)
@@ -132,8 +136,11 @@ public abstract partial class LazyNodeViewModel : ExplorerNodeViewModel
 }
 
 /// <summary>A database, schema, table, view, routine or other catalog object.</summary>
-public sealed class DatabaseObjectNodeViewModel(ExplorerContext context, DatabaseObject databaseObject)
-    : LazyNodeViewModel(databaseObject.Name.Name, ExplorerTree.HasChildren(databaseObject.Kind))
+/// <param name="context">The connection's explorer context.</param>
+/// <param name="databaseObject">The object.</param>
+/// <param name="displayName">The name shown, when not the object's own ("dbo.Cards" in a database's Tables).</param>
+public sealed class DatabaseObjectNodeViewModel(ExplorerContext context, DatabaseObject databaseObject, string? displayName = null)
+    : LazyNodeViewModel(displayName ?? databaseObject.Name.Name, ExplorerTree.HasChildren(databaseObject.Kind))
 {
     /// <summary>A database whose provider gives performance advice: its performance analysis can be opened.</summary>
     public bool CanAnalyze => IsDatabase && Session.SupportsPerformance;
@@ -179,7 +186,7 @@ public sealed class DatabaseObjectNodeViewModel(ExplorerContext context, Databas
 
     protected override Task<IReadOnlyList<ExplorerNodeViewModel>> LoadChildrenAsync(bool refresh) => Target.Kind switch
     {
-        DatabaseObjectKinds.Database when context.Session.Provider.Capabilities.HasFlag(ProviderCapabilities.Schemas) =>
+        DatabaseObjectKinds.Database when context.Session.Provider.Capabilities.HasFlag(ProviderCapabilities.Schemas) && context.SchemaFolders =>
             ExplorerTree.LoadObjectsAsync(context, Target, DatabaseObjectKinds.Schema, refresh),
         DatabaseObjectKinds.Database or DatabaseObjectKinds.Schema =>
             Task.FromResult(ExplorerTree.Categories(context, Target)),
@@ -197,6 +204,20 @@ public sealed class FavoritesNodeViewModel(ExplorerContext context) : LazyNodeVi
     protected override Task<IReadOnlyList<ExplorerNodeViewModel>> LoadChildrenAsync(bool refresh) =>
         Task.FromResult<IReadOnlyList<ExplorerNodeViewModel>>(
             [.. (context.Favorites?.Of(context.Session.Definition.Id) ?? []).Select(o => new DatabaseObjectNodeViewModel(context, o))]);
+}
+
+/// <summary>"Programmability" (as in SSMS): procedures, functions, packages, sequences and types, closed at first.</summary>
+public sealed class ProgrammabilityNodeViewModel : ExplorerNodeViewModel
+{
+    public ProgrammabilityNodeViewModel(IEnumerable<ExplorerNodeViewModel> children)
+        : base(Strings.CategoryProgrammability)
+    {
+        IsExpanded = false;
+        foreach (var child in children)
+        {
+            Children.Add(child);
+        }
+    }
 }
 
 /// <summary>"System databases": the server's own databases, kept apart from the user's (closed at first).</summary>
@@ -318,20 +339,23 @@ internal static class ExplorerTree
             new CategoryNodeViewModel(context, Strings.CategoryTables, parent, DatabaseObjectKinds.Table),
             new CategoryNodeViewModel(context, Strings.CategoryViews, parent, DatabaseObjectKinds.View),
         };
+
+        // SSMS's layout groups the code under "Programmability"; with schema folders each kind keeps its own folder.
+        var code = new List<ExplorerNodeViewModel>();
         if (capabilities.HasFlag(ProviderCapabilities.Routines))
         {
-            categories.Add(new CategoryNodeViewModel(context, Strings.CategoryProcedures, parent, DatabaseObjectKinds.Procedure));
-            categories.Add(new CategoryNodeViewModel(context, Strings.CategoryFunctions, parent, DatabaseObjectKinds.Function));
+            code.Add(new CategoryNodeViewModel(context, Strings.CategoryProcedures, parent, DatabaseObjectKinds.Procedure));
+            code.Add(new CategoryNodeViewModel(context, Strings.CategoryFunctions, parent, DatabaseObjectKinds.Function));
         }
 
         if (capabilities.HasFlag(ProviderCapabilities.Packages))
         {
-            categories.Add(new CategoryNodeViewModel(context, Strings.CategoryPackages, parent, DatabaseObjectKinds.Package));
+            code.Add(new CategoryNodeViewModel(context, Strings.CategoryPackages, parent, DatabaseObjectKinds.Package));
         }
 
         if (capabilities.HasFlag(ProviderCapabilities.Sequences))
         {
-            categories.Add(new CategoryNodeViewModel(context, Strings.CategorySequences, parent, DatabaseObjectKinds.Sequence));
+            code.Add(new CategoryNodeViewModel(context, Strings.CategorySequences, parent, DatabaseObjectKinds.Sequence));
         }
 
         if (capabilities.HasFlag(ProviderCapabilities.Synonyms))
@@ -341,7 +365,25 @@ internal static class ExplorerTree
 
         if (capabilities.HasFlag(ProviderCapabilities.UserTypes))
         {
-            categories.Add(new CategoryNodeViewModel(context, Strings.CategoryTypes, parent, DatabaseObjectKinds.Type));
+            code.Add(new CategoryNodeViewModel(context, Strings.CategoryTypes, parent, DatabaseObjectKinds.Type));
+        }
+
+        if (context.SchemaFolders)
+        {
+            // Schema folders: the order of before (synonyms after sequences).
+            var synonyms = categories.Skip(2).ToList();
+            categories.RemoveRange(2, synonyms.Count);
+            var typesAt = code.FindIndex(static c => c is CategoryNodeViewModel { Kind: DatabaseObjectKinds.Type });
+            categories.AddRange(typesAt < 0 ? code : code.Take(typesAt));
+            categories.AddRange(synonyms);
+            if (typesAt >= 0)
+            {
+                categories.Add(code[typesAt]);
+            }
+        }
+        else if (code.Count > 0)
+        {
+            categories.Add(new ProgrammabilityNodeViewModel(code));
         }
 
         return categories;
@@ -352,6 +394,22 @@ internal static class ExplorerTree
     {
         // A provider whose metadata sees one database (PostgreSQL) reads under a database node on a connection to
         // it; what is found there carries the database, so details, scripts and query tabs go there too.
+        // SSMS's layout: a database's Tables (Views…) hold the objects of every schema, named "schema.name".
+        if (parent is { Kind: DatabaseObjectKinds.Database } && kinds != DatabaseObjectKinds.Schema &&
+            context.Session.Provider.Capabilities.HasFlag(ProviderCapabilities.Schemas))
+        {
+            var all = new List<ExplorerNodeViewModel>();
+            foreach (var schema in (await LoadObjectsAsync(context, parent, DatabaseObjectKinds.Schema, refresh)).OfType<DatabaseObjectNodeViewModel>())
+            {
+                foreach (var node in (await LoadObjectsAsync(context, schema.Target, kinds, refresh)).OfType<DatabaseObjectNodeViewModel>())
+                {
+                    all.Add(new DatabaseObjectNodeViewModel(context, node.Target, schema.Target.Name.Name + "." + node.Target.Name.Name));
+                }
+            }
+
+            return all;
+        }
+
         var database = parent is { Kind: DatabaseObjectKinds.Database } ? parent.Name.Name : parent?.Name.Database;
         var perDatabase = context.Session.HasMetadataPerDatabase && database is not null;
         var job = context.Jobs.Enqueue(

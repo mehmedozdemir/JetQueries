@@ -968,7 +968,7 @@ public partial class ConnectionsViewModel(
             if (open.TryGetValue(definition.Id, out var session))
             {
                 session.VisibleDatabases = definition.VisibleDatabases;
-                node.Attach(new ExplorerContext(session, metadata, jobs, favorites));
+                node.Attach(new ExplorerContext(session, metadata, jobs, favorites, SchemaFolders));
             }
 
             if (definition.Id == selectedId)
@@ -1026,6 +1026,36 @@ public partial class ConnectionsViewModel(
         OnPropertyChanged(nameof(IsGroupedByFolders));
         OnPropertyChanged(nameof(IsGroupedByEnvironment));
         OnPropertyChanged(nameof(IsGroupedByType));
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// Schemas as folders under a database; off (the default) lists every schema's objects in the database's
+    /// Tables, Views… folders as "schema.name", as SSMS does. Kept between sessions.
+    /// </summary>
+    public bool SchemaFolders => folders?.SchemaFolders ?? _schemaFolders;
+
+    private bool _schemaFolders;
+
+    /// <summary>Sets <see cref="SchemaFolders"/> without rebuilding the tree (before it is first loaded; for tests).</summary>
+    internal void UseSchemaFolders(bool on)
+    {
+        if (folders is not null)
+        {
+            folders.SchemaFolders = on;
+        }
+        else
+        {
+            _schemaFolders = on;
+        }
+    }
+
+    /// <summary>The explorer menu's "Group by schema": switches <see cref="SchemaFolders"/> and rebuilds the tree.</summary>
+    [RelayCommand]
+    private async Task ToggleSchemaFoldersAsync()
+    {
+        UseSchemaFolders(!SchemaFolders);
+        OnPropertyChanged(nameof(SchemaFolders));
         await LoadAsync();
     }
 
@@ -1329,7 +1359,7 @@ public partial class ConnectionsViewModel(
 
             if (attempt is { Outcome: ConnectionOutcome.Succeeded, Session: { } session })
             {
-                node.Attach(new ExplorerContext(session, metadata, jobs, favorites));
+                node.Attach(new ExplorerContext(session, metadata, jobs, favorites, SchemaFolders));
             }
             else
             {

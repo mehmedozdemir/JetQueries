@@ -7,6 +7,17 @@ namespace JetQueries.Wpf.Views;
 public partial class ConnectionsView : UserControl
 {
     // "More": the menu of the less frequent actions, under the button.
+    // "Connect ▾": its menu under the button.
+    private void OnConnectMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
     private void OnMoreActionsClick(object sender, RoutedEventArgs e)
     {
         MoreActionsMenu.PlacementTarget = MoreActionsButton;

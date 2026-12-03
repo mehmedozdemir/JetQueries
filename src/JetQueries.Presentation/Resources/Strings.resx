@@ -1570,4 +1570,8 @@ Their stored passwords are removed too.</value></data>
   <data name="WindowReady" xml:space="preserve"><value>Ready</value></data>
   <data name="EditorChangesUnsaved" xml:space="preserve"><value>Changed since the last save</value></data>
   <data name="EditorChangesSaved" xml:space="preserve"><value>Changed and saved</value></data>
+  <data name="CategoryProgrammability" xml:space="preserve"><value>Programmability</value></data>
+  <data name="ExplorerSchemaFolders" xml:space="preserve"><value>Group by schema</value></data>
+  <data name="ExplorerConnect" xml:space="preserve"><value>Connect</value></data>
+  <data name="ExplorerConnectTip" xml:space="preserve"><value>Connect to a server: a new connection or imported ones</value></data>
 </root>

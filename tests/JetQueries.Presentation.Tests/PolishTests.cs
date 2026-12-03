@@ -65,15 +65,13 @@ public sealed class PolishTests
         await connections.ToggleConnectionCommand.ExecuteAsync(null);
         await TestEnvironment.LoadedAsync(node);
 
-        // Cards > dbo > Tables (3) > Cards
+        // Cards > Tables (3) > dbo.Cards (the default, SSMS layout)
         var database = (DatabaseObjectNodeViewModel)node.Children.First(static c => c.Name == "Cards");
         await TestEnvironment.ExpandAsync(database);
-        var schema = (DatabaseObjectNodeViewModel)database.Children.First(static c => c.Name == "dbo");
-        await TestEnvironment.ExpandAsync(schema);
-        var tables = (CategoryNodeViewModel)schema.Children.First();
+        var tables = (CategoryNodeViewModel)database.Children.First();
         await TestEnvironment.ExpandAsync(tables);
         Assert.Equal(3, tables.LoadedCount);
-        var cards = (DatabaseObjectNodeViewModel)tables.Children.First(static c => c.Name == "Cards");
+        var cards = (DatabaseObjectNodeViewModel)tables.Children.First(static c => c.Name == "dbo.Cards");
         Assert.True(cards.CanBeFavorite);
         Assert.False(cards.IsFavorite);
 

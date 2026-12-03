@@ -22,8 +22,20 @@
           <StackPanel>
             <!-- The everyday actions as icons; the rest (folder, edit, delete, import) under "More" -->
             <WrapPanel x:Name="Actions" Orientation="Horizontal">
-                <Button Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Add}"
-                        Command="{Binding NewCommand}" ToolTip="{x:Static res:Strings.ConnectionNew}" />
+                <!-- "Connect ▾" as in SSMS: a new connection, or connections imported from elsewhere -->
+                <Button x:Name="ConnectButton" Style="{StaticResource Btn.Toolbar.Compact}" Height="24" Padding="6,0" Click="OnConnectMenu"
+                        ToolTip="{x:Static res:Strings.ExplorerConnectTip}" AutomationProperties.Name="{x:Static res:Strings.ExplorerConnect}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{x:Static res:Strings.ExplorerConnect}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="9" Margin="6,1,0,0" />
+                    </StackPanel>
+                    <Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="{x:Static res:Strings.ConnectionNewLong}" c:Ui.Icon="{x:Static c:Icons.Add}" Command="{Binding NewCommand}" />
+                            <MenuItem Header="{x:Static res:Strings.MenuImportConnections}" c:Ui.Icon="&#xE8B5;" Command="{Binding ImportCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Button x:Name="ToggleConnectionButton" Style="{StaticResource Btn.Icon}" Width="24" Height="24" c:Ui.Icon="{x:Static c:Icons.Plug}"
                         Command="{Binding ToggleConnectionCommand}" ToolTip="{Binding ToggleConnectionText}"
                         AutomationProperties.Name="{Binding ToggleConnectionText}" />
@@ -51,6 +63,9 @@
                                 <MenuItem Header="{x:Static res:Strings.ExplorerGroupType}" IsCheckable="True" IsChecked="{Binding IsGroupedByType, Mode=OneWay}"
                                           Command="{Binding GroupByCommand}" CommandParameter="DatabaseType" />
                             </MenuItem>
+                            <!-- SSMS lists a database's objects of every schema as "schema.name"; this puts schemas back as folders -->
+                            <MenuItem x:Name="SchemaFoldersItem" Header="{x:Static res:Strings.ExplorerSchemaFolders}" IsCheckable="True"
+                                      IsChecked="{Binding SchemaFolders, Mode=OneWay}" Command="{Binding ToggleSchemaFoldersCommand}" />
                             <Separator />
                             <MenuItem Header="{x:Static res:Strings.ImportTip}" c:Ui.Icon="&#xE8B5;" Command="{Binding ImportCommand}" />
                         </ContextMenu>
@@ -320,17 +335,20 @@
                     <HierarchicalDataTemplate DataType="{x:Type vm:FavoritesNodeViewModel}" ItemsSource="{Binding Children}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.TextSecondary}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding LoadedCount, StringFormat=' ({0})'}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LoadedCount, StringFormat=' ({0})', TargetNullValue=''}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
                         </StackPanel>
                     </HierarchicalDataTemplate>
                     <HierarchicalDataTemplate DataType="{x:Type vm:CategoryNodeViewModel}" ItemsSource="{Binding Children}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                             <!-- How many, once loaded: "Tables (128)" -->
-                            <TextBlock Text="{Binding LoadedCount, StringFormat=' ({0})'}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LoadedCount, StringFormat=' ({0})', TargetNullValue=''}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
                             <v:Spinner Style="{StaticResource Spinner}" Margin="8,0,0,0"
                                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
+                    </HierarchicalDataTemplate>
+                    <HierarchicalDataTemplate DataType="{x:Type vm:ProgrammabilityNodeViewModel}" ItemsSource="{Binding Children}">
+                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                     </HierarchicalDataTemplate>
                     <HierarchicalDataTemplate DataType="{x:Type vm:KeySpaceNodeViewModel}" ItemsSource="{Binding Children}">
                         <StackPanel Orientation="Horizontal">
