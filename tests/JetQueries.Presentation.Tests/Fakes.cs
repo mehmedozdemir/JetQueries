@@ -61,7 +61,16 @@ internal sealed class TestEnvironment : IAsyncDisposable
         return definition;
     }
 
-    public ConnectionsViewModel Connections() => new(Store, Manager, Credentials, Metadata, Jobs, Dialogs);
+    /// <summary>
+    /// The explorer, with schemas as folders under a database (the layout most tests walk); the SSMS layout, the
+    /// default, has its own tests (<c>Connections(schemaFolders: false)</c>).
+    /// </summary>
+    public ConnectionsViewModel Connections(bool schemaFolders = true)
+    {
+        var connections = new ConnectionsViewModel(Store, Manager, Credentials, Metadata, Jobs, Dialogs);
+        connections.UseSchemaFolders(schemaFolders);
+        return connections;
+    }
 
     /// <summary>Waits for a node's background load, which the tree starts by itself when a node is expanded.</summary>
     public static async Task LoadedAsync(LazyNodeViewModel node)
@@ -72,12 +81,12 @@ internal sealed class TestEnvironment : IAsyncDisposable
         }
     }
 
-    public static async Task<(ConnectionsViewModel Connections, ConnectionNodeViewModel Node)> ConnectAsync(TestEnvironment env)
+    public static async Task<(ConnectionsViewModel Connections, ConnectionNodeViewModel Node)> ConnectAsync(TestEnvironment env, bool schemaFolders = true)
     {
         var definition = TestEnvironment.Definition("Cards");
         await env.Store.SaveAsync(definition, CancellationToken.None);
         await env.Credentials.SetPasswordAsync(definition.Id, "stored", CancellationToken.None);
-        var connections = env.Connections();
+        var connections = env.Connections(schemaFolders);
         await connections.LoadAsync();
         var node = (ConnectionNodeViewModel)connections.Roots[0];
         connections.Selected = node;

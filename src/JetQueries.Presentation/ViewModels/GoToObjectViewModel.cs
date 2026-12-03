@@ -17,7 +17,7 @@ public sealed record GoToObjectItem(DatabaseObjectNodeViewModel Node, IReadOnlyL
     public string Name => Node.Name;
 
     /// <summary>Where it is: connection · database · schema.</summary>
-    public string Location => string.Join(" · ", Ancestors.Where(static a => a is not CategoryNodeViewModel).Select(static a => a.Name));
+    public string Location => string.Join(" · ", Ancestors.Where(static a => a is not (CategoryNodeViewModel or ProgrammabilityNodeViewModel)).Select(static a => a.Name));
 
     /// <summary>What it is (table, view…), for the icon.</summary>
     public DatabaseObjectKinds Kind => Node.Target.Kind;
@@ -125,6 +125,9 @@ public sealed partial class GoToObjectViewModel : ObservableObject
                     break;
                 case CategoryNodeViewModel category:
                     await WalkAsync(category, [.. path, category]);
+                    break;
+                case ProgrammabilityNodeViewModel group:
+                    await WalkAsync(group, [.. path, group]);
                     break;
                 case DatabaseObjectNodeViewModel item:
                     _index.Add(new GoToObjectItem(item, path));

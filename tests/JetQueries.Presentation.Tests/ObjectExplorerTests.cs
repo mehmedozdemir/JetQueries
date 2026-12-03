@@ -55,6 +55,46 @@ public sealed class ObjectExplorerTests
     }
 
     [Fact]
+    public async Task By_default_a_database_lists_every_schemas_objects_as_ssms_does()
+    {
+        await using var env = new TestEnvironment();
+        var (connections, node) = await TestEnvironment.ConnectAsync(env, schemaFolders: false);
+        Assert.False(connections.SchemaFolders);
+
+        // Under the database: its object folders directly, the code under Programmability (closed).
+        var cards = (DatabaseObjectNodeViewModel)node.Children[0];
+        await TestEnvironment.ExpandAsync(cards);
+        Assert.Equal(["Tables", "Views", "Synonyms", "Programmability"], cards.Children.Select(static c => c.Name));
+        var code = Assert.IsType<ProgrammabilityNodeViewModel>(cards.Children[^1]);
+        Assert.False(code.IsExpanded);
+        Assert.Equal(["Procedures", "Functions", "Sequences", "Types"], code.Children.Select(static c => c.Name));
+
+        // Tables of every schema, named "schema.name"; the object itself keeps its own name.
+        var tables = (CategoryNodeViewModel)cards.Children[0];
+        await TestEnvironment.ExpandAsync(tables);
+        Assert.Equal(["dbo.Cards", "dbo.Müşteri İşlemleri", "dbo.Transactions"], tables.Children.Select(static c => c.Name));
+        var table = (DatabaseObjectNodeViewModel)tables.Children[0];
+        Assert.Equal(new DatabaseObjectName("Cards", "dbo", "Cards"), table.Target.Name);
+        Assert.Equal(
+            ["objects:(root):Database", "objects:Cards:Schema", "objects:Cards/dbo:Table", "objects:Cards/kart:Table"],
+            env.Provider.MetadataCalls);
+
+        // The filter finds a table by its own name in "dbo.Cards".
+        connections.FilterText = "Transac";
+        Assert.True(tables.Children[2].IsVisible);
+
+        // "Group by schema" puts schemas back as folders.
+        connections.FilterText = string.Empty;
+        await connections.ToggleSchemaFoldersCommand.ExecuteAsync(null);
+        Assert.True(connections.SchemaFolders);
+        node = (ConnectionNodeViewModel)connections.Roots[0];
+        await TestEnvironment.LoadedAsync(node);
+        cards = (DatabaseObjectNodeViewModel)node.Children[0];
+        await TestEnvironment.ExpandAsync(cards);
+        Assert.Equal(["dbo", "kart"], cards.Children.Select(static c => c.Name));
+    }
+
+    [Fact]
     public async Task Leaves_and_empty_groups_are_shown_as_such()
     {
         await using var env = new TestEnvironment();

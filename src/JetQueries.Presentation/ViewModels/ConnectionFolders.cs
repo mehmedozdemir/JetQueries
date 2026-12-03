@@ -32,6 +32,12 @@ public sealed record ConnectionFoldersState
 
     /// <summary>The groups the user closed ("env:Production", "type:oracle"); every other group is open.</summary>
     public List<string> CollapsedGroups { get; init; } = [];
+
+    /// <summary>
+    /// Schemas as folders under a database (database, schema, Tables…); false (the default) lists a database's
+    /// objects of every schema in its Tables, Views… folders as "schema.name", as SSMS does.
+    /// </summary>
+    public bool SchemaFolders { get; init; }
 }
 
 /// <summary>
@@ -44,6 +50,7 @@ public sealed class ConnectionFolders(ISettingsStore? store, IJobQueue jobs)
     private List<string> _paths = [];
     private Dictionary<string, string> _colors = new(StringComparer.OrdinalIgnoreCase);
     private ExplorerGrouping _grouping;
+    private bool _schemaFolders;
     private HashSet<string> _collapsed = new(StringComparer.Ordinal);
     private Task? _loading;
 
@@ -80,6 +87,20 @@ public sealed class ConnectionFolders(ISettingsStore? store, IJobQueue jobs)
         }
 
         set => Change(_ => _grouping = value);
+    }
+
+    /// <summary>Schemas as folders under a database (kept between sessions); see <see cref="ConnectionFoldersState.SchemaFolders"/>.</summary>
+    public bool SchemaFolders
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _schemaFolders;
+            }
+        }
+
+        set => Change(_ => _schemaFolders = value);
     }
 
     /// <summary>Whether a group was closed by the user (groups are open otherwise).</summary>
@@ -182,6 +203,7 @@ public sealed class ConnectionFolders(ISettingsStore? store, IJobQueue jobs)
             snapshot = new ConnectionFoldersState
             {
                 Paths = [.. _paths], Colors = new(_colors, StringComparer.OrdinalIgnoreCase), Grouping = _grouping, CollapsedGroups = [.. _collapsed.Order(StringComparer.Ordinal)],
+                SchemaFolders = _schemaFolders,
             };
         }
 
@@ -212,6 +234,7 @@ public sealed class ConnectionFolders(ISettingsStore? store, IJobQueue jobs)
                         .DistinctBy(static c => c.Key, StringComparer.OrdinalIgnoreCase),
                     StringComparer.OrdinalIgnoreCase);
                 _grouping = Enum.IsDefined(state.Grouping) ? state.Grouping : ExplorerGrouping.Folders;
+                _schemaFolders = state.SchemaFolders;
                 _collapsed = new HashSet<string>(state.CollapsedGroups ?? [], StringComparer.Ordinal);
             }
         }
