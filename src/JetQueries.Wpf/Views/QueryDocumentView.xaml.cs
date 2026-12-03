@@ -57,7 +57,87 @@ public partial class QueryDocumentView : UserControl
 
         // Preview: the text editor would otherwise turn Ctrl+Enter into a new line before the shortcut is seen.
         PreviewKeyDown += OnPreviewKeyDown;
+        SetUpInfoAndStatus();
     }
+
+    private System.ComponentModel.INotifyPropertyChanged? _statusSource;
+    private readonly System.Windows.Threading.DispatcherTimer _elapsedTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    // The editor's info bar (issues, indentation), its change bar, and the connection status bar's icon and clock.
+    private void SetUpInfoAndStatus()
+    {
+        IndentInfo.Text = Format(Strings.EditorSpaces, 4);
+        Editor.DiagnosticsChanged += (_, _) => ShowIssues();
+        ShowIssues();
+
+        // Lines changed since the last save (yellow) and since opening (green), against the query's own texts.
+        Editor.ChangeSource = text => DataContext is QueryDocumentViewModel viewModel
+            ? LineChanges.Compute(viewModel.OriginalText, viewModel.SavedText, text)
+            : null;
+
+        DataContextChanged += (_, _) =>
+        {
+            if (_statusSource is not null)
+            {
+                _statusSource.PropertyChanged -= OnStatusSourceChanged;
+            }
+
+            _statusSource = DataContext as System.ComponentModel.INotifyPropertyChanged;
+            if (_statusSource is not null)
+            {
+                _statusSource.PropertyChanged += OnStatusSourceChanged;
+            }
+
+            ShowConnectionState();
+            Dispatcher.BeginInvoke(Editor.RefreshChanges, System.Windows.Threading.DispatcherPriority.Background);
+        };
+
+        _elapsedTimer.Tick += (_, _) => (DataContext as QueryDocumentViewModel)?.TickElapsed();
+        Unloaded += (_, _) => _elapsedTimer.Stop();
+        ShowConnectionState();
+    }
+
+    private void OnStatusSourceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(QueryDocumentViewModel.SavedText):
+                Editor.RefreshChanges();
+                break;
+            case nameof(QueryDocumentViewModel.IsRunning) or nameof(QueryDocumentViewModel.SelectedSession):
+                ShowConnectionState();
+                break;
+            default:
+                break;
+        }
+    }
+
+    // Running: a clock that ticks; connected: a check; no connection: a warning.
+    private void ShowConnectionState()
+    {
+        var viewModel = DataContext as QueryDocumentViewModel;
+        var running = viewModel?.IsRunning == true;
+        ConnectionStateIcon.Text = running ? "" : viewModel?.SelectedSession is null ? "" : "";
+        if (running)
+        {
+            _elapsedTimer.Start();
+        }
+        else
+        {
+            _elapsedTimer.Stop();
+        }
+    }
+
+    private void ShowIssues()
+    {
+        var count = Editor.Diagnostics.Count;
+        IssuesIcon.Text = count == 0 ? "" : "";
+        IssuesIcon.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, count == 0 ? "Brush.Success" : "Brush.Warning");
+        IssuesInfo.Text = count == 0 ? Strings.EditorNoIssues : Format(Strings.EditorIssues, count);
+    }
+
+    private static string Format(string format, object argument) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, System.Text.CompositeFormat.Parse(format), argument);
 
     /// <summary>The editor shortcut for a key: Ctrl+Shift+F format, Ctrl+/ comment, Ctrl+Shift+U / Ctrl+U case.</summary>
     private static string? EditorAction(Key key, ModifierKeys modifiers) => (key, modifiers) switch

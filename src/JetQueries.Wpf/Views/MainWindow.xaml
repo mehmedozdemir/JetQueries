@@ -212,7 +212,8 @@
         <!-- ================= Status bar ================= -->
         <DockPanel Grid.Row="3" Height="24" Margin="8,0">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <TextBlock Text="{Binding Documents.Selected.Status}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.Text}" />
+                <!-- The query's own status is on its connection status bar; the window says it is ready (as SSMS does) -->
+                <TextBlock x:Name="WindowStatus" Text="{x:Static res:Strings.WindowReady}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.TextSecondary}" />
                 <!-- The structure read ahead for IntelliSense: why the first list may take a moment -->
                 <StackPanel x:Name="SchemaStatusPanel" Orientation="Horizontal" Margin="16,0,0,0"
                             Visibility="{Binding Documents.Selected.SchemaStatus, Converter={x:Static v:NotNullToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
@@ -233,9 +234,6 @@
                                 Visibility="{Binding Updates.CanRestart, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                     </StackPanel>
                 </Border>
-                <TextBlock x:Name="CaretStatus" Text="{Binding Documents.Selected.CaretText}" Style="{StaticResource Text.Status}" Margin="0,0,16,0"
-                           Foreground="{DynamicResource Brush.TextSecondary}" />
-                <TextBlock Text="{Binding Documents.Selected.SelectedSession.Name}" Style="{StaticResource Text.Status}" Margin="0,0,16,0" />
                 <TextBlock Text="{Binding ExtensionStatus}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.TextMuted}" />
             </StackPanel>
         </DockPanel>

@@ -17,10 +17,32 @@
             <RowDefinition Height="*" MinHeight="60" />
             <RowDefinition Height="5" />
             <RowDefinition Height="*" MinHeight="60" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Editor -->
+        <!-- Editor, with its info bar below it (as in SSMS) -->
         <Border Grid.Row="1" Style="{StaticResource Pane}">
+            <DockPanel>
+                <Border x:Name="EditorInfoBar" DockPanel.Dock="Bottom" Height="22" Padding="4,0,10,0"
+                        BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock x:Name="CaretInfo" Text="{Binding CaretText}" Style="{StaticResource Text.EditorInfo}" />
+                            <TextBlock x:Name="IndentInfo" Style="{StaticResource Text.EditorInfo}" />
+                            <TextBlock x:Name="LineEndingInfo" Text="{Binding LineEndingText}" Style="{StaticResource Text.EditorInfo}" />
+                            <TextBlock x:Name="EncodingInfo" Text="{Binding EncodingText}" Style="{StaticResource Text.EditorInfo}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <!-- The text's zoom; a click goes back to 100 % -->
+                            <Button x:Name="ZoomBadge" Style="{StaticResource Btn.Link}" Padding="4,0" FontSize="{DynamicResource FontSize.Caption}"
+                                    ToolTip="{x:Static res:Strings.ZoomReset}" Click="OnZoomReset"
+                                    Content="{Binding Zoom, ElementName=Editor, Converter={x:Static v:ZoomTextConverter.Instance}}" />
+                            <!-- The underlined errors: none, or how many -->
+                            <TextBlock x:Name="IssuesIcon" Style="{StaticResource Text.Icon}" FontSize="11" Margin="12,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="IssuesInfo" Style="{StaticResource Text.EditorInfo}" Margin="0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
             <Grid>
                 <e:SqlEditor x:Name="Editor" Margin="0,3,0,1" Text="{Binding Text}" LanguageService="{Binding LanguageService}"
                              BusyText="{Binding NavigationText}" IsBusy="{Binding IsNavigating}">
@@ -51,12 +73,8 @@
                         </ContextMenu>
                     </e:SqlEditor.ContextMenu>
                 </e:SqlEditor>
-                <!-- Zoom of the text, shown only away from 100 %; a click goes back -->
-                <Button x:Name="ZoomBadge" Style="{StaticResource Btn.Link}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        Visibility="{Binding Zoom, ElementName=Editor, Converter={x:Static v:ZoomBadgeVisibilityConverter.Instance}}"
-                        Margin="0,0,18,6" Padding="6,2" FontSize="{DynamicResource FontSize.Caption}" ToolTip="{x:Static res:Strings.ZoomReset}"
-                        Content="{Binding Zoom, ElementName=Editor, Converter={x:Static v:ZoomTextConverter.Instance}}" Click="OnZoomReset" />
             </Grid>
+            </DockPanel>
         </Border>
 
         <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
@@ -163,6 +181,25 @@
                     </TabControl.Resources>
                 </TabControl>
             </Grid>
+        </Border>
+
+        <!-- The connection status bar (SSMS's coloured bar): what the last run did, then where the query runs:
+             server, user, database and how long the run took. In the environment's colour. -->
+        <Border x:Name="ConnectionStatusBar" Grid.Row="4" Margin="-4,4,-4,-4" Style="{StaticResource ConnectionStatusBar}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <TextBlock x:Name="ServerInfo" Text="{Binding ServerText}" Style="{StaticResource Text.ConnectionStatus}" MaxWidth="260" Margin="16,0,0,0" />
+                    <TextBlock x:Name="UserInfo" Text="{Binding UserText}" Style="{StaticResource Text.ConnectionStatus}" MaxWidth="200" Margin="16,0,0,0" />
+                    <TextBlock x:Name="DatabaseInfo" Text="{Binding SelectedDatabase}" Style="{StaticResource Text.ConnectionStatus}" MaxWidth="200" Margin="16,0,0,0" />
+                    <TextBlock x:Name="ElapsedInfo" Text="{Binding ElapsedText}" Style="{StaticResource Text.ConnectionStatus}" Margin="16,0,0,0"
+                               FontFamily="{DynamicResource Font.Code}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ConnectionStateIcon" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center"
+                               Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                    <TextBlock x:Name="ConnectionStatusInfo" Text="{Binding ConnectionStatusText}" Style="{StaticResource Text.ConnectionStatus}" />
+                </StackPanel>
+            </DockPanel>
         </Border>
     </Grid>
     </Border>
