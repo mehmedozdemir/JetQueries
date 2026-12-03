@@ -1563,4 +1563,11 @@ Their stored passwords are removed too.</value></data>
   <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Open, not committed</value></data>
   <data name="ExplorerPanelTitle" xml:space="preserve"><value>Object Explorer</value></data>
   <data name="ExplorerCloseTip" xml:space="preserve"><value>Hide the explorer (View &gt; Explorer shows it again)</value></data>
+  <data name="EditorNoIssues" xml:space="preserve"><value>No issues found</value></data>
+  <data name="EditorIssues" xml:space="preserve"><value>{0} issues</value></data>
+  <data name="EditorSpaces" xml:space="preserve"><value>Spaces: {0}</value></data>
+  <data name="QueryStatusConnected" xml:space="preserve"><value>Connected.</value></data>
+  <data name="WindowReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="EditorChangesUnsaved" xml:space="preserve"><value>Changed since the last save</value></data>
+  <data name="EditorChangesSaved" xml:space="preserve"><value>Changed and saved</value></data>
 </root>

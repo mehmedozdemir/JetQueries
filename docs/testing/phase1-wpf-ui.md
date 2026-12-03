@@ -902,3 +902,10 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Format, "--", AB, ab and Undo/Redo act on the selected tab's editor, never on another tab.
 - [ ] Manual commit with an open transaction: Commit, Rollback and the warning on the SQL row; narrow the window: tools go into "…", Commit and Rollback stay whole.
 - [ ] Settings > Sorgu sekmeleri: no "Çalıştır düğmeleri" row any more.
+
+## Editor info bar, change bar, connection status bar (step 3)
+- [ ] Under the editor: %100 (Ctrl+wheel changes it, a click resets), "Sorun yok" or "N sorun" after a typo, Sat/Süt, "Boşluk: 4", CRLF or LF, UTF-8 (a file saved with BOM: "UTF-8 BOM").
+- [ ] Open a .sql file and edit two lines: yellow bars beside them; Ctrl+S: they turn green; edit again: yellow. A new query: typed lines yellow, green after saving.
+- [ ] At the bottom of each query: a bar in the connection's environment colour (production red, test amber with dark text, development green, grey without one) with "Bağlandı.", then server, user, database, 00:00:00.
+- [ ] Run a long query: the clock ticks; at the end the bar shows "N satır · süre"; an error shows its message. Switching tabs shows each tab's own bar.
+- [ ] The window's status bar reads "Hazır"; IntelliSense reading and updates still show there.

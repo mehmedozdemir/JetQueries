@@ -47,11 +47,23 @@ public sealed class QueryToolbarTests
             Assert.True(query.ShowTransactionButtons);
 
             // Its editing buttons act on the query's editor: "--" comments the line out.
+            query.MarkClean(); // as a tab is when opened
             var comment = EditorActionsTests.All<Button>(view).First(static b => b.Tag as string == "Comment");
             comment.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             await EditorActionsTests.Idle();
             Assert.StartsWith("--", query.Text, StringComparison.Ordinal);
             Assert.Same(editor, QueryToolbarView.ViewOf(window, query));
+
+            // The change bar: the edited line is yellow, green once saved. The info bar names
+            // the line endings and the encoding; the status bar the connection.
+            editor.Editor.RefreshChanges();
+            Assert.Equal(Presentation.ViewModels.LineChange.Unsaved, editor.Editor.ChangeOf(1));
+            query.MarkClean();
+            Assert.Equal(Presentation.ViewModels.LineChange.Saved, editor.Editor.ChangeOf(1));
+            Assert.Equal("CRLF", ((TextBlock)editor.FindName("LineEndingInfo")).Text);
+            Assert.Equal("UTF-8", ((TextBlock)editor.FindName("EncodingInfo")).Text);
+            Assert.Equal("Kartlar — test", query.SelectedSession!.Name);
+            Assert.Equal("sql01", ((TextBlock)editor.FindName("ServerInfo")).Text);
 
             var toolbar = (DockPanel)view.FindName("QueryToolbar");
             var rollback = (Button)view.FindName("RollbackButton");

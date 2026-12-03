@@ -185,6 +185,37 @@
 
     <!-- ========== Shell (SSMS / Visual Studio look): flat docked panes, 1 px borders, no rounding ========== -->
 
+    <!-- A part of the editor's info bar (zoom, issues, line and column, indentation, line endings, encoding). -->
+    <Style x:Key="Text.EditorInfo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+
+    <!-- The query's connection status bar (SSMS's coloured bar): the environment's colour when the connection has
+         one, a quiet surface otherwise. -->
+    <Style x:Key="ConnectionStatusBar" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="8,0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Environment, Converter={x:Static v:HasEnvironmentConverter.Instance}}" Value="True">
+                <Setter Property="Background" Value="{Binding Environment, Converter={x:Static v:EnvironmentBrushConverter.Instance}}" />
+                <Setter Property="TextElement.Foreground" Value="{Binding Environment, Converter={x:Static v:EnvironmentStatusTextConverter.Instance}}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Text on the connection status bar: takes the bar's colour. -->
+    <Style x:Key="Text.ConnectionStatus" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
+        <Setter Property="Foreground" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
     <!-- A docked pane: the explorer, the documents, the editor and results inside a query. -->
     <Style x:Key="Pane" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />

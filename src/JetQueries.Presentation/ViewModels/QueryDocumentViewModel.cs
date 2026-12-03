@@ -459,6 +459,34 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    // Where a connection points (server, port, service, file), as its provider's connection form names the settings.
+    private static IEnumerable<TabDetail> ProviderRows(ConnectionSession session)
+    {
+        var definition = session.Definition;
+        if (session.Provider is not IConnectionSettingsProvider form)
+        {
+            yield break;
+        }
+
+        foreach (var setting in form.ConnectionSettings)
+        {
+            if (setting.Kind is not (ConnectionSettingKind.Text or ConnectionSettingKind.Number or ConnectionSettingKind.FilePath) ||
+                setting.Key.Equals("database", StringComparison.OrdinalIgnoreCase) ||
+                setting.Key.EndsWith("Seconds", StringComparison.Ordinal) ||
+                (setting.VisibleWhen is { } condition &&
+                 !condition.IsMet(definition.Settings, form.ConnectionSettings.FirstOrDefault(s => s.Key == condition.Key)?.DefaultValue)))
+            {
+                continue;
+            }
+
+            var value = definition.Settings.TryGetValue(setting.Key, out var given) && !string.IsNullOrWhiteSpace(given) ? given.Trim() : setting.DefaultValue;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                yield return new(Strings.Find("Setting_" + setting.Key) ?? setting.DisplayName, value);
+            }
+        }
+    }
+
     /// <summary>The N of a "Query N" name in the current language; 0 for any other name.</summary>
     public static int NumberOfTitle(string title)
     {
@@ -489,26 +517,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                 new(Strings.TabInfoConnection, definition.Name),
                 new(Strings.TabInfoType, session.Provider.DisplayName),
             };
-            if (session.Provider is IConnectionSettingsProvider form)
-            {
-                foreach (var setting in form.ConnectionSettings)
-                {
-                    if (setting.Kind is not (ConnectionSettingKind.Text or ConnectionSettingKind.Number or ConnectionSettingKind.FilePath) ||
-                        setting.Key.Equals("database", StringComparison.OrdinalIgnoreCase) ||
-                        setting.Key.EndsWith("Seconds", StringComparison.Ordinal) ||
-                        (setting.VisibleWhen is { } condition &&
-                         !condition.IsMet(definition.Settings, form.ConnectionSettings.FirstOrDefault(s => s.Key == condition.Key)?.DefaultValue)))
-                    {
-                        continue;
-                    }
-
-                    var value = definition.Settings.TryGetValue(setting.Key, out var given) && !string.IsNullOrWhiteSpace(given) ? given.Trim() : setting.DefaultValue;
-                    if (!string.IsNullOrWhiteSpace(value))
-                    {
-                        rows.Add(new(Strings.Find("Setting_" + setting.Key) ?? setting.DisplayName, value));
-                    }
-                }
-            }
+            rows.AddRange(ProviderRows(session));
 
             if (SelectedDatabase is { Length: > 0 } database)
             {
@@ -547,7 +556,39 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     public bool CanChangeSession => !IsRunning && !HasOpenTransaction;
 
     /// <summary>The encoding of the file the query came from; new files are written as UTF-8.</summary>
-    public System.Text.Encoding FileEncoding { get; set; } = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    public System.Text.Encoding FileEncoding
+    {
+        get => _fileEncoding;
+        set
+        {
+            if (SetProperty(ref _fileEncoding, value ?? throw new ArgumentNullException(nameof(value))))
+            {
+                OnPropertyChanged(nameof(EncodingText));
+            }
+        }
+    }
+
+    private System.Text.Encoding _fileEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>The file's encoding as the editor's info bar names it: "UTF-8", "UTF-8 BOM", "UTF-16 LE"…</summary>
+    public string EncodingText => FileEncoding switch
+    {
+        System.Text.UTF8Encoding utf8 => utf8.GetPreamble().Length > 0 ? "UTF-8 BOM" : "UTF-8",
+        System.Text.UnicodeEncoding unicode => unicode.GetPreamble() is [0xFE, 0xFF, ..] ? "UTF-16 BE" : "UTF-16 LE",
+        var other => other.WebName.ToUpperInvariant(),
+    };
+
+    /// <summary>The text's line endings: "CRLF" (also for a single line, the Windows default) or "LF".</summary>
+    public string LineEndingText => Text.Contains("\r\n", StringComparison.Ordinal) || !Text.Contains('\n', StringComparison.Ordinal) ? "CRLF" : "LF";
+
+    /// <summary>
+    /// The text when the query was first opened (a file, a library query, a restored tab); null for a query never
+    /// marked clean, which counts as empty. The editor marks lines changed since then.
+    /// </summary>
+    public string? OriginalText { get; private set; }
+
+    /// <summary>The text when it was last saved (or opened); lines that differ from it are unsaved changes.</summary>
+    public string SavedText { get; private set; } = string.Empty;
 
     /// <summary>
     /// The connection the query was on when the workspace was saved. When that connection is opened, the tab
@@ -555,8 +596,14 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// </summary>
     public Guid? PendingConnectionId { get; set; }
 
-    /// <summary>The text now counts as saved.</summary>
-    public void MarkClean() => IsDirty = false;
+    /// <summary>The text now counts as saved (the first time: as opened).</summary>
+    public void MarkClean()
+    {
+        OriginalText ??= Text;
+        SavedText = Text;
+        IsDirty = false;
+        OnPropertyChanged(nameof(SavedText));
+    }
 
     partial void OnTextChanged(string value) => IsDirty = true;
 
@@ -583,11 +630,13 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand))]
+    [NotifyPropertyChangedFor(nameof(LineEndingText))]
     public partial string Text { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand))]
-    [NotifyPropertyChangedFor(nameof(LanguageService), nameof(ToolTip), nameof(HeaderText), nameof(Details), nameof(Environment), nameof(EnvironmentName), nameof(IsMarkedEnvironment), nameof(EnvironmentFrameTip))]
+    [NotifyPropertyChangedFor(nameof(LanguageService), nameof(ToolTip), nameof(HeaderText), nameof(Details), nameof(Environment), nameof(EnvironmentName), nameof(IsMarkedEnvironment), nameof(EnvironmentFrameTip),
+        nameof(ServerText), nameof(UserText), nameof(ConnectionStatusText))]
     public partial SessionOption? SelectedSession { get; set; }
 
     /// <summary>The environment of the tab's connection (drawn on the tab and above the editor); null with no connection.</summary>
@@ -940,11 +989,53 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CancelCommand), nameof(RefreshCommand), nameof(CloseResultCommand), nameof(SaveChangesCommand))]
-    [NotifyPropertyChangedFor(nameof(CanChangeSession))]
+    [NotifyPropertyChangedFor(nameof(CanChangeSession), nameof(ConnectionStatusText), nameof(ElapsedText))]
     public partial bool IsRunning { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectionStatusText))]
     public partial string Status { get; set; }
+
+    private long _runStarted;
+    private TimeSpan _lastRun;
+
+    partial void OnIsRunningChanged(bool value)
+    {
+        if (value)
+        {
+            _runStarted = Stopwatch.GetTimestamp();
+        }
+        else if (_runStarted != 0)
+        {
+            _lastRun = Stopwatch.GetElapsedTime(_runStarted);
+        }
+    }
+
+    /// <summary>The connection status bar's message (as SSMS's): the run's status, else "Connected." or "Not connected".</summary>
+    public string ConnectionStatusText => Status is { Length: > 0 } status
+        ? status
+        : SelectedSession is null ? Strings.QueryNoConnection : Strings.QueryStatusConnected;
+
+    /// <summary>How long the run takes (while running) or took, as SSMS shows it: 00:00:03.</summary>
+    public string ElapsedText
+    {
+        get
+        {
+            var elapsed = IsRunning && _runStarted != 0 ? Stopwatch.GetElapsedTime(_runStarted) : _lastRun;
+            return elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>Tells the status bar to read <see cref="ElapsedText"/> again (once a second while running).</summary>
+    public void TickElapsed() => OnPropertyChanged(nameof(ElapsedText));
+
+    /// <summary>Where the connection points: its server (host, file) as the provider's connection form names it.</summary>
+    public string? ServerText => SelectedSession?.Session is { } session ? ProviderRows(session).FirstOrDefault()?.Value : null;
+
+    /// <summary>Who the connection is: its user, or integrated authentication.</summary>
+    public string? UserText => SelectedSession?.Session.Definition is { } definition
+        ? definition.UserName is { Length: > 0 } user ? user : Strings.TabInfoIntegrated
+        : null;
 
     /// <summary>
     /// What is read in the background for completion right now ("Reading the structure of Sales…"), or null.

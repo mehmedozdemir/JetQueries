@@ -156,8 +156,10 @@ public partial class SqlEditor : UserControl
         {
             _diagnosticTimer.Stop();
             _ = RefreshDiagnosticsAsync();
+            RefreshChanges();
         };
         SetUpAssist();
+        SetUpChanges();
     }
 
     /// <summary>
@@ -552,6 +554,7 @@ public partial class SqlEditor : UserControl
         {
             _diagnostics = diagnostics;
             _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+            RaiseDiagnosticsChanged();
         }
     }
 
@@ -887,7 +890,7 @@ public partial class SqlEditor : UserControl
     private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
         _colorizer.Invalidate(_editor.Document.GetLineByOffset(Math.Min(e.Offset, _editor.Document.TextLength)).LineNumber);
-        if (DiagnosticSource is not null)
+        if (DiagnosticSource is not null || ChangeSource is not null)
         {
             _diagnosticTimer.Stop();
             _diagnosticTimer.Start();

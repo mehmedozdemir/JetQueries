@@ -271,6 +271,28 @@ public sealed class EnvironmentTintConverter : IValueConverter
 }
 
 /// <summary>True for a development, test or production connection (one that is drawn in its colour).</summary>
+public sealed class EnvironmentStatusTextConverter : IValueConverter
+{
+    private static readonly System.Windows.Media.SolidColorBrush Dark = Frozen(System.Windows.Media.Color.FromRgb(0x1E, 0x1E, 0x1E));
+    private static readonly System.Windows.Media.SolidColorBrush Light = Frozen(System.Windows.Media.Colors.White);
+
+    public static EnvironmentStatusTextConverter Instance { get; } = new();
+
+    /// <summary>The text on a status bar in the environment's colour: dark on amber (test), white on the others.</summary>
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is ConnectionEnvironment.Test ? Dark : Light;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+
+    private static System.Windows.Media.SolidColorBrush Frozen(System.Windows.Media.Color color)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+}
+
+/// <summary>True for a connection marked development, test or production.</summary>
 public sealed class HasEnvironmentConverter : IValueConverter
 {
     public static HasEnvironmentConverter Instance { get; } = new();

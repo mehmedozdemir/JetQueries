@@ -508,6 +508,13 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string EditorChangesSaved => Get(nameof(EditorChangesSaved));
+    public static string EditorChangesUnsaved => Get(nameof(EditorChangesUnsaved));
+    public static string WindowReady => Get(nameof(WindowReady));
+    public static string QueryStatusConnected => Get(nameof(QueryStatusConnected));
+    public static string EditorSpaces => Get(nameof(EditorSpaces));
+    public static string EditorIssues => Get(nameof(EditorIssues));
+    public static string EditorNoIssues => Get(nameof(EditorNoIssues));
     public static string ExplorerCloseTip => Get(nameof(ExplorerCloseTip));
     public static string ExplorerPanelTitle => Get(nameof(ExplorerPanelTitle));
     public static string TabInfoTransactionOpen => Get(nameof(TabInfoTransactionOpen));

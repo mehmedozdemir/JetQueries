@@ -1563,4 +1563,11 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="TabInfoTransactionOpen" xml:space="preserve"><value>Açık, commit edilmedi</value></data>
   <data name="ExplorerPanelTitle" xml:space="preserve"><value>Nesne Gezgini</value></data>
   <data name="ExplorerCloseTip" xml:space="preserve"><value>Gezgini gizle (Görünüm &gt; Gezgin ile geri gelir)</value></data>
+  <data name="EditorNoIssues" xml:space="preserve"><value>Sorun yok</value></data>
+  <data name="EditorIssues" xml:space="preserve"><value>{0} sorun</value></data>
+  <data name="EditorSpaces" xml:space="preserve"><value>Boşluk: {0}</value></data>
+  <data name="QueryStatusConnected" xml:space="preserve"><value>Bağlandı.</value></data>
+  <data name="WindowReady" xml:space="preserve"><value>Hazır</value></data>
+  <data name="EditorChangesUnsaved" xml:space="preserve"><value>Son kayıttan beri değişti</value></data>
+  <data name="EditorChangesSaved" xml:space="preserve"><value>Değişti ve kaydedildi</value></data>
 </root>
