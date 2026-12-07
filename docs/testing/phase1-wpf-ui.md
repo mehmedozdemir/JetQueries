@@ -928,3 +928,24 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] The selected tab: pane colour, thin sides, 2 px top line in blue (or red/amber/green on a production/test/development connection), blue icon; it opens into the editor below.
 - [ ] A connected tab shows a dot in its environment colour (grey without one); a pinned tab shows its pin instead of ×; middle click still closes a tab.
 - [ ] Both themes, Studio and one other scheme.
+
+## Wrapped document tabs
+- [ ] Open enough tabs to wrap onto two or three rows: each tab is as wide as its text and ×, never stretched across the row; closing tabs keeps the rest tight.
+
+## Check SQL (Ctrl+F5)
+- [ ] SQL Server: `SELECT Numara FROM dbo.Cards` → Ctrl+F5: Messages shows "Satır 1: Msg 207 … Invalid column name 'Numara'", nothing runs (results empty, no rows affected). A correct query: "Hata yok: sunucu 1 deyimi çalıştırmadan kontrol etti."
+- [ ] `DELETE FROM dbo.Cards` (on a test table) → Ctrl+F5: no errors and the rows are still there. On a production connection no confirmation is asked (nothing runs).
+- [ ] Select two lines in the middle of a script → Ctrl+F5: the error's line number is the editor's line.
+- [ ] A syntax error (`SELECT * FROM WHERE`) is reported at once from the editor's own check.
+- [ ] Oracle: `SELECT yok FROM dual` → ORA-00904 with its line; `CREATE TABLE …` → "… deyim (DDL gibi) sunucuda çalıştırılmadan kontrol edilemiyor". PostgreSQL: the same; in manual-commit mode with an open transaction, a failing check leaves the transaction usable. SQLite: a missing column is reported.
+- [ ] The ✓ button on the SQL toolbar and Sorgu > SQL'i kontrol et do the same; the status bar says "Kontrol · hata yok" / "Kontrol · N hata".
+
+## Pinned table structure
+- [ ] Hover a table (or alias, or column) in the editor: the card shows a pin at the top right. Click it: a "Tablo yapısı" panel opens on the right with all columns (key icon on the primary key, link icon on foreign-key columns with "… için yabancı anahtar" tool tip), types, NOT NULL.
+- [ ] The filter box narrows the columns by name or type; the chevron folds a table; the unpin icon removes it; × on the panel closes it.
+- [ ] Pin a second table: it goes on top; pinning the first again brings it back to the top and opens it. Clicking the table's name opens its details.
+- [ ] Drag the splitter to widen the panel; close and pin again: the width is kept. Another query tab has its own (empty) panel; changing the tab's connection clears it.
+
+## Title bar
+- [ ] The logo (smaller) and "JetQueries" sit in the middle of the title bar; narrowing the window moves them into the free space, and hides them before they touch the search box or the buttons.
+- [ ] Minimize / maximize / close are Windows-sized (46 × 32) in the top right corner; close turns red on hover; dragging and double-clicking the empty bar still move and maximize the window. Check in compact and roomy density.

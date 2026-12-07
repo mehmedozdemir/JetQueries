@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Check SQL without running it (Query > Check SQL, Ctrl+F5, the ✓ on the SQL toolbar), as SSMS's Parse: the selection or the whole text is checked for syntax here, then on the server, and errors go to Messages with their editor line. SQL Server compiles under `SET NOEXEC ON` (unknown columns, undeclared variables; a batch that switches NOEXEC itself is not checked); PostgreSQL plans queries and DML with `EXPLAIN` (under a savepoint inside an open transaction); Oracle parses queries and DML with `DBMS_SQL.PARSE`; SQLite `EXPLAIN`s every statement. DDL that Oracle and PostgreSQL would run while parsing is reported as not checked. Placeholders are bound to NULL. SDK (preview): `ISqlValidation`.
+- Pin a table's structure: the hover card of a table, view or column has a pin; the table goes to a "Table structure" panel on the right of the query with all its columns (key and foreign-key marks, type, NOT NULL, a foreign key's target in the tool tip), a column filter, fold, unpin and a link to the details. Several tables can be pinned; the panel belongs to the query tab.
 - "Studio (SSMS gibi)" colour scheme for both themes, the new default (step 5 of the interface update): Visual Studio's neutral greys (panes a step lighter than the window), its blue accent, and SSMS's syntax colours (blue keywords, red strings, green comments). UiKit: Themes/Schemes/Dark.Studio.xaml and Light.Studio.xaml, first in ThemeManager's scheme lists. A scheme chosen before is kept.
 - A search box in the title bar (as SSMS's "Search"), opening the command palette (Ctrl+Shift+P).
 - Editor info bar under the SQL (as in SSMS): zoom (click for 100 %), "No issues found" or the number of underlined errors, line and column, indentation, line endings (CRLF/LF) and the file's encoding (UTF-8, UTF-8 BOM, UTF-16).
@@ -26,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- Title bar: the logo (a size smaller) and the name sit in the middle of the bar (the window's middle when there is room, else the middle of the free space; hidden when the window is too narrow); the minimize, maximize and close buttons have Windows' own size (46 × 32, 10 px glyph, square) in the window's corner.
 - Object explorer in the SSMS layout (step 4 of the interface update): a SQL Server or PostgreSQL database opens straight into Tables, Views, Synonyms and Programmability (procedures, functions, sequences, types; Oracle packages too), and each folder lists the objects of every schema as "schema.name" (dbo.Cards). The explorer's "…" menu > "Şemalara göre grupla" brings back schemas as folders (kept between sessions). The toolbar starts with "Bağlan ▾" (new connection, import connections). A folder not opened yet no longer shows an empty "()".
 - The window's status bar says "Ready" and keeps the background work and updates; a query's status, caret position and connection moved to its own info and status bars.
 - Toolbars in the SSMS style (step 2 of the interface update): under the menu, a standard row (New query with its name, Open, Save, Undo, Redo, New connection, Go to object, History, Saved queries, Activity monitor) and the SQL editor row for the selected query tab (its connection, its database, Run, Run in new tab, Stop, Format, comment, case, auto-commit / Commit / Rollback). Query tabs no longer have a toolbar of their own, so the editor gets that height back; the SQL row is disabled while another kind of tab is selected and still gets compact on a narrow window without cutting off Commit and Rollback. Settings > Sorgu sekmeleri no longer asks where the Run buttons go.
@@ -284,5 +287,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - The × of a query tab did nothing (its command binding did not resolve inside the tab header); closing the last
   tab now leaves the empty page with "New query" instead of opening a new tab at once.### Changed
 - Document tabs redrawn in the Visual Studio / SSMS way: flat text on the window colour without borders or coloured edges; the selected tab takes the pane's colour with thin sides and a 2 px top line (accent, or the connection's environment colour); the close button shows on the selected tab and under the mouse only; a connected tab shows a dot in its environment colour (grey without one).
+
+### Fixed
+- Document tabs that wrap onto several rows keep their own width; WPF's tab panel stretched every row to the full width, so a tab grew far past its close button.
 
 
