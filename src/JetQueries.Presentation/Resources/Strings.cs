@@ -518,6 +518,12 @@ public static class Strings
     public static string HoverColumns => Get(nameof(HoverColumns));
     public static string HoverMoreColumns => Get(nameof(HoverMoreColumns));
     public static string HoverOpenDetails => Get(nameof(HoverOpenDetails));
+    public static string HoverPinTip => Get(nameof(HoverPinTip));
+    public static string StructurePanelTitle => Get(nameof(StructurePanelTitle));
+    public static string StructureCloseTip => Get(nameof(StructureCloseTip));
+    public static string StructureUnpinTip => Get(nameof(StructureUnpinTip));
+    public static string StructureFilter => Get(nameof(StructureFilter));
+    public static string StructureForeignKey => Get(nameof(StructureForeignKey));
     public static string TitleSearchTip => Get(nameof(TitleSearchTip));
     public static string TitleSearch => Get(nameof(TitleSearch));
     public static string ExplorerConnectTip => Get(nameof(ExplorerConnectTip));

@@ -253,6 +253,9 @@ public sealed record SqlHoverInfo(string Title, string Kind, string? Subtitle)
     /// <summary>The column pointed at, for its flags (primary key, nullable).</summary>
     public ColumnInfo? Column { get; init; }
 
+    /// <summary>The table or view the card is about (a column's table), which can be pinned; null for other objects.</summary>
+    public DatabaseObject? Target { get; init; }
+
     /// <summary>The most columns a table's card lists.</summary>
     public const int MaxColumns = 500;
 }
