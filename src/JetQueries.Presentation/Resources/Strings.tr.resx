@@ -94,6 +94,16 @@
   <data name="QueryCanceled" xml:space="preserve"><value>İptal edildi · {0}</value></data>
   <data name="QueryFailed" xml:space="preserve"><value>Başarısız · {0}</value></data>
   <data name="QueryNotSent" xml:space="preserve"><value>Gönderilmedi</value></data>
+  <data name="QueryCheck" xml:space="preserve"><value>SQL'i kontrol et</value></data>
+  <data name="QueryCheckTip" xml:space="preserve"><value>Sorguyu ya da seçili kısmı çalıştırmadan kontrol et (Ctrl+F5)</value></data>
+  <data name="CheckRunning" xml:space="preserve"><value>Kontrol ediliyor…</value></data>
+  <data name="CheckIssue" xml:space="preserve"><value>Satır {0}: {1}</value></data>
+  <data name="CheckFailed" xml:space="preserve"><value>Kontrol · {0} hata</value></data>
+  <data name="CheckPassed" xml:space="preserve"><value>Kontrol · hata yok</value></data>
+  <data name="CheckError" xml:space="preserve"><value>Kontrol yapılamadı</value></data>
+  <data name="CheckSyntaxOnly" xml:space="preserve"><value>Sözdizimi doğru. (Yalnızca burada kontrol edildi: bu bağlantı SQL'i sunucuda kontrol edemiyor.)</value></data>
+  <data name="CheckServerPassed" xml:space="preserve"><value>Hata yok: sunucu {0} deyimi çalıştırmadan kontrol etti.</value></data>
+  <data name="CheckServerPartly" xml:space="preserve"><value>Hata yok: sunucu {0} deyimi çalıştırmadan kontrol etti. {1} deyim (DDL gibi) sunucuda çalıştırılmadan kontrol edilemiyor; onların sözdizimi burada kontrol edildi.</value></data>
   <data name="QueryCompleted" xml:space="preserve"><value>Komut tamamlandı.</value></data>
   <data name="QueryRowsAffected" xml:space="preserve"><value>{0:N0} satır etkilendi</value></data>
   <data name="QueryTruncated" xml:space="preserve"><value>Yalnızca ilk {0:N0} satır gösteriliyor.</value></data>

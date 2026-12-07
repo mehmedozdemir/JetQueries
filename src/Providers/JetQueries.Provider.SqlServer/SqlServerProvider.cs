@@ -250,8 +250,11 @@ public sealed class SqlServerProvider : IDatabaseProvider, IBulkInsertScripting,
     }
 }
 
-internal sealed class SqlServerConnection(SqlConnection connection) : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails
+internal sealed class SqlServerConnection(SqlConnection connection) : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
 {
+    public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
+        SqlServerValidation.ValidateAsync(connection, sql, parameters, cancellationToken);
+
     public Task<DatabaseDetail> GetDatabaseDetailAsync(string database, CancellationToken cancellationToken) =>
         SqlServerDatabaseDetail.ReadAsync(connection, database, cancellationToken);
 

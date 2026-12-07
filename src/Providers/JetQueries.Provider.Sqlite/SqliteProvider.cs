@@ -188,8 +188,11 @@ public sealed class SqliteProvider : IDatabaseProvider, IBulkInsertScripting, IR
     }
 }
 
-internal sealed class SqliteDatabaseConnection(SqliteConnection connection) : IDatabaseConnection, ITransactionControl
+internal sealed class SqliteDatabaseConnection(SqliteConnection connection) : IDatabaseConnection, ITransactionControl, ISqlValidation
 {
+    public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
+        SqliteValidation.ValidateAsync(connection, sql, parameters, cancellationToken);
+
     /// <summary>SQLite says itself whether it is outside a transaction (its autocommit mode).</summary>
     private bool InTransaction => SQLitePCL.raw.sqlite3_get_autocommit(connection.Handle) == 0;
 

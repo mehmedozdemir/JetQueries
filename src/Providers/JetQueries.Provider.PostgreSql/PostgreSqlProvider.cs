@@ -240,8 +240,11 @@ public sealed class PostgreSqlProvider : IDatabaseProvider, IBulkInsertScripting
 /// selector) opens a connection to the other database and replaces this one's.
 /// </summary>
 internal sealed class PostgreSqlDatabaseConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl,
-    IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails
+    IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
 {
+    public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
+        PostgreSqlValidation.ValidateAsync(_connection, sql, parameters, cancellationToken);
+
     public Task<ActivitySnapshot> GetActivityAsync(CancellationToken cancellationToken) => PostgreSqlDba.ActivityAsync(_connection, cancellationToken);
 
     public Task KillSessionAsync(string sessionId, CancellationToken cancellationToken) => PostgreSqlDba.KillAsync(_connection, sessionId, cancellationToken);

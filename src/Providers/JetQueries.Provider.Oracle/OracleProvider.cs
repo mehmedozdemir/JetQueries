@@ -327,8 +327,11 @@ public sealed class OracleProvider : IDatabaseProvider, IBulkInsertScripting, IR
 }
 
 internal sealed class OracleDatabaseConnection(OracleConnection connection, string? connectionString = null, string? sid = null, long? serial = null)
-    : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails
+    : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
 {
+    public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
+        OracleValidation.ValidateAsync(connection, sql, cancellationToken);
+
     public Task<ActivitySnapshot> GetActivityAsync(CancellationToken cancellationToken) => OracleDba.ActivityAsync(connection, cancellationToken);
 
     public Task KillSessionAsync(string sessionId, CancellationToken cancellationToken) => OracleDba.KillAsync(connection, sessionId, cancellationToken);

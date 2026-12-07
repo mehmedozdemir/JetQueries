@@ -91,6 +91,9 @@
                     Command="{Binding RunInNewTabCommand}" ToolTip="{x:Static res:Strings.QueryRunInNewTabTip}" />
             <Button Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Stop}" Foreground="{DynamicResource Brush.Danger}"
                     Command="{Binding CancelCommand}" ToolTip="{x:Static res:Strings.QueryCancelShortTip}" />
+            <!-- Check without running (SSMS's Parse) -->
+            <Button x:Name="CheckButton" Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="&#xE73E;" Foreground="{DynamicResource Brush.Accent}"
+                    Command="{Binding CheckCommand}" ToolTip="{x:Static res:Strings.QueryCheckTip}" AutomationProperties.Name="{x:Static res:Strings.QueryCheck}" />
             <Border Style="{StaticResource Separator.Vertical}" Margin="6,0" />
         </StackPanel>
 

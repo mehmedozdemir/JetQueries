@@ -514,6 +514,58 @@ public sealed class QueryChannel : IAsyncDisposable
         }
     }
 
+    /// <summary>Whether the provider can check SQL on the server without running it.</summary>
+    public bool CanValidate => _connection is ISqlValidation;
+
+    /// <summary>
+    /// Checks the text on the server without running it, batch by batch as the provider splits it; issue lines
+    /// refer to the whole text. Waits for the statement running on the channel, as a query would.
+    /// </summary>
+    /// <param name="sql">The text.</param>
+    /// <param name="parameters">Its parameters, with null values.</param>
+    /// <param name="cancellationToken">Cancels waiting and the check.</param>
+    /// <exception cref="NotSupportedException">The provider cannot check SQL (see <see cref="CanValidate"/>).</exception>
+    public async Task<ScriptValidation> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(parameters);
+        if (_connection is not ISqlValidation validation)
+        {
+            throw new NotSupportedException("This connection cannot check SQL.");
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(Session.IsDisposed, Session);
+            var batches = Session.Provider is IScriptSplitter splitter ? splitter.SplitBatches(sql) : [new ScriptBatch(sql, 0)];
+            var issues = new List<SqlValidationIssue>();
+            int valid = 0, skipped = 0;
+            foreach (var batch in batches)
+            {
+                var result = await validation.ValidateAsync(batch.Text, parameters, cancellationToken).ConfigureAwait(false);
+                if (!result.Checked)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (result.Issues.Count == 0)
+                {
+                    valid++;
+                }
+
+                issues.AddRange(result.Issues.Select(issue => issue with { Line = (issue.Line ?? 1) + batch.StartLine }));
+            }
+
+            return new ScriptValidation(batches.Count, valid, skipped, issues);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>The current database (or schema); null when the provider cannot tell.</summary>
     /// <param name="cancellationToken">Cancels waiting and the request.</param>
     public Task<string?> GetCurrentDatabaseAsync(CancellationToken cancellationToken) =>
@@ -997,3 +1049,10 @@ public sealed class ConnectionManager : IConnectionManager, IAsyncDisposable
         }
     }
 }
+
+/// <summary>What the server found when it checked a script without running it.</summary>
+/// <param name="Batches">How many batches (statements, or SQL Server's GO batches) the script has.</param>
+/// <param name="Valid">How many of them the server checked and found valid.</param>
+/// <param name="Skipped">How many could not be checked without running them (DDL on Oracle and PostgreSQL).</param>
+/// <param name="Issues">The errors, with lines in the whole script.</param>
+public sealed record ScriptValidation(int Batches, int Valid, int Skipped, IReadOnlyList<SqlValidationIssue> Issues);

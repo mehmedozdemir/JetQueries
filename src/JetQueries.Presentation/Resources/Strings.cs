@@ -106,6 +106,16 @@ public static class Strings
     public static string QueryCanceled => Get(nameof(QueryCanceled));
     public static string QueryFailed => Get(nameof(QueryFailed));
     public static string QueryNotSent => Get(nameof(QueryNotSent));
+    public static string QueryCheck => Get(nameof(QueryCheck));
+    public static string QueryCheckTip => Get(nameof(QueryCheckTip));
+    public static string CheckRunning => Get(nameof(CheckRunning));
+    public static string CheckIssue => Get(nameof(CheckIssue));
+    public static string CheckFailed => Get(nameof(CheckFailed));
+    public static string CheckPassed => Get(nameof(CheckPassed));
+    public static string CheckError => Get(nameof(CheckError));
+    public static string CheckSyntaxOnly => Get(nameof(CheckSyntaxOnly));
+    public static string CheckServerPassed => Get(nameof(CheckServerPassed));
+    public static string CheckServerPartly => Get(nameof(CheckServerPartly));
     public static string QueryCompleted => Get(nameof(QueryCompleted));
     public static string QueryRowsAffected => Get(nameof(QueryRowsAffected));
     public static string QueryTruncated => Get(nameof(QueryTruncated));

@@ -245,6 +245,31 @@ public sealed class OracleIntegrationTests(OracleFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task Sql_is_checked_with_dbms_sql_parse_without_running_it()
+    {
+        await using var connection = await OpenAsync();
+        await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("CREATE TABLE check_kart (id NUMBER(9) PRIMARY KEY, no VARCHAR2(20))"), Token));
+        await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("INSERT INTO check_kart VALUES (1, 'A')"), Token));
+        try
+        {
+            var validation = Assert.IsAssignableFrom<ISqlValidation>(connection);
+            Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("SELECT no FROM check_kart WHERE id = :id", [new QueryParameter("id", null)], Token));
+            var issue = Assert.Single((await validation.ValidateAsync("SELECT id\nFROM check_kart\nWHERE numara = 1", [], Token)).Issues);
+            Assert.Contains("ORA-00904", issue.Message, StringComparison.Ordinal);
+            Assert.Equal(3, issue.Line);
+            Assert.Equal(SqlValidationResult.NotChecked, await validation.ValidateAsync("DROP TABLE check_kart", [], Token));
+            Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("DELETE FROM check_kart;", [], Token));
+
+            var rows = await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("SELECT COUNT(*) FROM check_kart"), Token));
+            Assert.Equal(1L, Convert.ToInt64(Assert.Single(rows.OfType<RowBatch>().Single().Rows)[0], System.Globalization.CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("DROP TABLE check_kart PURGE"), Token));
+        }
+    }
+
+    [Fact]
     public async Task Foreign_keys_are_read_both_ways_with_their_columns_in_order()
     {
         await using var connection = await OpenAsync();

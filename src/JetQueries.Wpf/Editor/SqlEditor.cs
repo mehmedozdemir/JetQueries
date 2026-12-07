@@ -272,6 +272,9 @@ public partial class SqlEditor : UserControl
     /// <summary>The selected text; empty when nothing is selected.</summary>
     public string SelectedText => _editor.SelectedText;
 
+    /// <summary>The line (from 1) on which the selection starts; the caret's line without one.</summary>
+    public int SelectionLine => _editor.TextArea.Document.GetLineByOffset(_editor.SelectionLength > 0 ? _editor.SelectionStart : _editor.CaretOffset).LineNumber;
+
     /// <summary>The caret offset.</summary>
     public int CaretOffset
     {

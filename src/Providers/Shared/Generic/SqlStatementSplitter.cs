@@ -19,6 +19,22 @@ internal enum StatementBlockRule
 /// </summary>
 internal static class SqlStatementSplitter
 {
+    /// <summary>The statement's first word in upper case (comments skipped); empty when it has none.</summary>
+    public static string FirstWord(string sql, List<LanguageToken> tokens)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(tokens);
+        foreach (var token in tokens)
+        {
+            if (token.Kind != SqlTokenKind.Comment)
+            {
+                return sql.Substring(token.Start, token.Length).ToUpperInvariant();
+            }
+        }
+
+        return string.Empty;
+    }
+
     public static IReadOnlyList<ScriptBatch> Split(string script, List<LanguageToken> tokens, StatementBlockRule rule)
     {
         ArgumentNullException.ThrowIfNull(script);
