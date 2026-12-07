@@ -628,13 +628,16 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// <summary>The text selected in the editor; when not empty, only this part is run.</summary>
     public string SelectedText { get; set; } = string.Empty;
 
+    /// <summary>The line (from 1) on which <see cref="SelectedText"/> starts, to point the check's messages at the editor's lines.</summary>
+    public int SelectionLine { get; set; } = 1;
+
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CheckCommand))]
     [NotifyPropertyChangedFor(nameof(LineEndingText))]
     public partial string Text { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CheckCommand))]
     [NotifyPropertyChangedFor(nameof(LanguageService), nameof(ToolTip), nameof(HeaderText), nameof(Details), nameof(Environment), nameof(EnvironmentName), nameof(IsMarkedEnvironment), nameof(EnvironmentFrameTip),
         nameof(ServerText), nameof(UserText), nameof(ConnectionStatusText))]
     public partial SessionOption? SelectedSession { get; set; }
@@ -988,7 +991,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     public partial IResultTab? SelectedTab { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CancelCommand), nameof(RefreshCommand), nameof(CloseResultCommand), nameof(SaveChangesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CheckCommand), nameof(CancelCommand), nameof(RefreshCommand), nameof(CloseResultCommand), nameof(SaveChangesCommand))]
     [NotifyPropertyChangedFor(nameof(CanChangeSession), nameof(ConnectionStatusText), nameof(ElapsedText))]
     public partial bool IsRunning { get; set; }
 
@@ -1402,6 +1405,105 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RunInNewTabAsync() => RunSqlAsync(TextToRun(), keepResults: true);
+
+    private bool CanCheck() => !IsRunning && !string.IsNullOrWhiteSpace(Text);
+
+    /// <summary>
+    /// Checks the selection, or the whole text, without running it (SSMS's Parse, Ctrl+F5): first its syntax here,
+    /// then, when the connection can, on the server, which also finds unknown columns and the like. Nothing is run
+    /// and nothing changes. The findings go to Messages with their line in the editor.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCheck))]
+    private async Task CheckAsync()
+    {
+        var sql = TextToRun();
+        var firstLine = string.IsNullOrWhiteSpace(SelectedText) ? 1 : Math.Max(1, SelectionLine);
+        await CloseCursorAsync();
+        ClearResults();
+        IsRunning = true;
+        Status = Strings.CheckRunning;
+        try
+        {
+            // Placeholders become the provider's parameters, bound to NULL (only their names matter), before
+            // anything reads the text; text placeholders are asked for, as on a run.
+            var session = SelectedSession?.Session;
+            var placeholders = QueryPlaceholders.Find(sql);
+            IReadOnlyList<QueryParameter> parameters = [];
+            if (session is not null && placeholders.Any(static p => p.IsText))
+            {
+                if (await PrepareParametersAsync(sql, session) is not { } prepared)
+                {
+                    Status = Strings.QueryNotSent;
+                    return;
+                }
+
+                (sql, parameters) = prepared;
+                parameters = [.. parameters.Select(static p => p with { Value = null })];
+            }
+            else if (placeholders.Count > 0 && session?.Provider is IQueryParameterSyntax syntax)
+            {
+                var names = placeholders.DistinctBy(static p => p.Name.ToUpperInvariant()).ToList();
+                sql = QueryPlaceholders.Apply(sql, placeholders, syntax.ParameterReference, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+                parameters = [.. names.Select(static p => new QueryParameter(p.Name, null))];
+            }
+
+            // The syntax, here: a text that does not parse is not worth sending.
+            var errors = (await DiagnoseAsync(sql, CancellationToken.None)).Where(static d => d.Severity == SqlDiagnosticSeverity.Error).ToList();
+            if (errors.Count > 0)
+            {
+                foreach (var error in errors)
+                {
+                    AddMessage(Format(Strings.CheckIssue, firstLine - 1 + LineOf(sql, error.Span.Start), error.Message), isError: true);
+                }
+
+                Status = Format(Strings.CheckFailed, errors.Count);
+                return;
+            }
+
+            var channel = session is null ? null : await EnsureChannelAsync();
+            if (channel is not { CanValidate: true })
+            {
+                AddMessage(Strings.CheckSyntaxOnly, isError: false);
+                Status = Strings.CheckPassed;
+                return;
+            }
+
+            var text = sql;
+            var result = await _jobs.Enqueue("Check SQL on the server", context => channel.ValidateAsync(text, parameters, context.CancellationToken), JobPriority.High).Completion;
+            foreach (var issue in result.Issues)
+            {
+                AddMessage(Format(Strings.CheckIssue, firstLine - 1 + (issue.Line ?? 1), issue.Message), isError: true);
+            }
+
+            if (result.Issues.Count > 0)
+            {
+                Status = Format(Strings.CheckFailed, result.Issues.Count);
+                return;
+            }
+
+            AddMessage(result.Skipped == 0
+                ? Format(Strings.CheckServerPassed, result.Valid)
+                : Format(Strings.CheckServerPartly, result.Valid, result.Skipped), isError: false);
+            Status = Strings.CheckPassed;
+        }
+        catch (OperationCanceledException)
+        {
+            Status = Strings.QueryNotSent;
+        }
+#pragma warning disable CA1031 // The server's reason is shown; nothing ran.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            AddMessage(ex.Message, isError: true);
+            Status = Strings.CheckError;
+        }
+        finally
+        {
+            IsRunning = false;
+        }
+
+        static int LineOf(string text, int offset) => text.AsSpan(0, Math.Clamp(offset, 0, text.Length)).Count('\n') + 1;
+    }
 
     /// <summary>
     /// Each statement commits on its own (true, every driver's default) or, in manual mode, text that can change

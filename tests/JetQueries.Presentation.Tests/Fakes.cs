@@ -283,6 +283,18 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
     /// <summary>Every request that reached the "database".</summary>
     public List<QueryRequest> Executed { get; } = [];
 
+    /// <summary>Every text checked on the "server" without running it, with its parameters' names.</summary>
+    public List<string> Validated { get; } = [];
+
+    /// <summary>What the "server" finds when it checks a text; by default nothing.</summary>
+    public Func<string, SqlValidationResult> Validation { get; set; } = static _ => SqlValidationResult.Valid;
+
+    internal Task<SqlValidationResult> ValidateOnServer(string sql, IReadOnlyList<QueryParameter> parameters)
+    {
+        Validated.Add(sql + (parameters.Count == 0 ? string.Empty : " | " + string.Join(",", parameters.Select(static p => p.Name + "=" + (p.Value ?? "NULL")))));
+        return Task.FromResult(Validation(sql));
+    }
+
     /// <summary>How many driver connections were opened.</summary>
     public int OpenCount => _openCount;
 
@@ -449,8 +461,10 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
         return Task.FromResult<IDatabaseConnection>(SupportsDatabaseContext ? new FakeContextConnection(this) : new FakeConnection(this));
     }
 
-    private sealed class FakeConnection(FakeProvider owner) : IDatabaseConnection, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails
+    private sealed class FakeConnection(FakeProvider owner) : IDatabaseConnection, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
     {
+        public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) => OwnerOf().ValidateOnServer(sql, parameters);
+
         public Task<DatabaseDetail> GetDatabaseDetailAsync(string database, CancellationToken cancellationToken) => Task.FromResult(FakeDatabaseDetail.Of(database));
 
         public Task<IReadOnlyList<HealthFinding>> CheckAsync(CancellationToken cancellationToken) => FakeHealth.CheckAsync(cancellationToken);
@@ -505,8 +519,10 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
     }
 
     /// <summary>A connection with a current database that starts at "Cards" and follows USE.</summary>
-    internal sealed class FakeContextConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails
+    internal sealed class FakeContextConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
     {
+        public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) => OwnerOf().ValidateOnServer(sql, parameters);
+
         public Task<DatabaseDetail> GetDatabaseDetailAsync(string database, CancellationToken cancellationToken) => Task.FromResult(FakeDatabaseDetail.Of(database));
 
         public Task<IReadOnlyList<HealthFinding>> CheckAsync(CancellationToken cancellationToken) => FakeHealth.CheckAsync(cancellationToken);

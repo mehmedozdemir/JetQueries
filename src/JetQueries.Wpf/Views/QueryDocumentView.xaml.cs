@@ -14,6 +14,7 @@ public partial class QueryDocumentView : UserControl
             if (DataContext is QueryDocumentViewModel viewModel)
             {
                 viewModel.SelectedText = Editor.SelectedText;
+                viewModel.SelectionLine = Editor.SelectionLine;
             }
         };
 
@@ -306,6 +307,20 @@ public partial class QueryDocumentView : UserControl
 
         var modifiers = Keyboard.Modifiers;
         var run = e.Key == Key.F5 && modifiers == ModifierKeys.None;
+
+        // Check without running, as SSMS's Parse.
+        if (e.Key == Key.F5 && modifiers == ModifierKeys.Control)
+        {
+            viewModel.SelectedText = Editor.SelectedText;
+            viewModel.SelectionLine = Editor.SelectionLine;
+            if (viewModel.CheckCommand.CanExecute(null))
+            {
+                viewModel.CheckCommand.Execute(null);
+            }
+
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Enter && modifiers == ModifierKeys.Control)
         {
             RunStatement(viewModel);

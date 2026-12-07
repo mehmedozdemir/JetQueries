@@ -369,6 +369,25 @@ public sealed class SqliteDatabaseTests : IAsyncLifetime
         section.Rows[row].Cells[section.Columns.Select(static c => c.Key).ToList().IndexOf(key)];
 
     [Fact]
+    public async Task Sql_is_checked_without_running_it()
+    {
+        var validation = Assert.IsAssignableFrom<ISqlValidation>(_connection);
+
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("SELECT card_no FROM cards WHERE id = @id", [new QueryParameter("id", null)], Token));
+        var wrong = await validation.ValidateAsync("SELECT card_numara FROM cards", [], Token);
+        Assert.True(wrong.Checked);
+        Assert.Contains("card_numara", Assert.Single(wrong.Issues).Message, StringComparison.Ordinal);
+        Assert.Contains("syntax", Assert.Single((await validation.ValidateAsync("SELEC 1", [], Token)).Issues).Message, StringComparison.OrdinalIgnoreCase);
+
+        // Nothing runs: not the DML, not the DDL.
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("DELETE FROM cards", [], Token));
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("CREATE TABLE checked_only (id INTEGER)", [], Token));
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("EXPLAIN QUERY PLAN SELECT * FROM cards", [], Token));
+        var rows = await Collect(_connection.Executor.ExecuteAsync(new QueryRequest("SELECT COUNT(*) FROM cards UNION ALL SELECT COUNT(*) FROM sqlite_master WHERE name = 'checked_only'"), Token));
+        Assert.Equal([3L, 0L], rows.OfType<RowBatch>().SelectMany(static b => b.Rows).Select(static r => Convert.ToInt64(r[0], System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
     public async Task Foreign_keys_are_read_both_ways_and_offered_as_join_conditions()
     {
         // A key without parent columns refers to the parent's primary key.

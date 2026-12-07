@@ -190,6 +190,38 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture) : ICla
     }
 
     [Fact]
+    public async Task Sql_is_checked_with_explain_without_running_it()
+    {
+        await using var connection = await OpenAsync();
+        await Collect(connection.Executor.ExecuteAsync(new QueryRequest("CREATE TABLE check_kart (id int PRIMARY KEY, no text); INSERT INTO check_kart VALUES (1, 'A')"), Token));
+        try
+        {
+            var validation = Assert.IsAssignableFrom<ISqlValidation>(connection);
+            Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("SELECT no FROM check_kart WHERE id = @id;", [new QueryParameter("id", null)], Token));
+            var issue = Assert.Single((await validation.ValidateAsync("SELECT id\nFROM check_kart\nWHERE numara = 1", [], Token)).Issues);
+            Assert.Contains("numara", issue.Message, StringComparison.Ordinal);
+            Assert.Equal(3, issue.Line);
+            Assert.Equal(SqlValidationResult.NotChecked, await validation.ValidateAsync("DROP TABLE check_kart", [], Token));
+            Assert.Equal(SqlValidationResult.NotChecked, await validation.ValidateAsync("EXPLAIN ANALYZE DELETE FROM check_kart", [], Token));
+            Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("DELETE FROM check_kart", [], Token));
+
+            // In an open transaction an error must not abort it.
+            var transaction = (ITransactionControl)connection;
+            await Collect(connection.Executor.ExecuteAsync(new QueryRequest("BEGIN; UPDATE check_kart SET no = 'B'"), Token));
+            Assert.NotEmpty((await validation.ValidateAsync("SELECT yok FROM check_kart", [], Token)).Issues);
+            await transaction.CommitAsync(Token);
+
+            var rows = await Collect(connection.Executor.ExecuteAsync(new QueryRequest("SELECT count(*), max(no) FROM check_kart"), Token));
+            var row = Assert.Single(rows.OfType<RowBatch>().Single().Rows);
+            Assert.Equal((1L, "B"), (Convert.ToInt64(row[0], System.Globalization.CultureInfo.InvariantCulture), (string)row[1]!));
+        }
+        finally
+        {
+            await Collect(connection.Executor.ExecuteAsync(new QueryRequest("DROP TABLE IF EXISTS check_kart"), Token));
+        }
+    }
+
+    [Fact]
     public async Task Foreign_keys_are_read_both_ways_with_their_columns_in_order()
     {
         await using var connection = await OpenAsync();

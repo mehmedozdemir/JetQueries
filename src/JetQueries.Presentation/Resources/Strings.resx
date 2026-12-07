@@ -94,6 +94,16 @@
   <data name="QueryCanceled" xml:space="preserve"><value>Canceled · {0}</value></data>
   <data name="QueryFailed" xml:space="preserve"><value>Failed · {0}</value></data>
   <data name="QueryNotSent" xml:space="preserve"><value>Not sent</value></data>
+  <data name="QueryCheck" xml:space="preserve"><value>Check SQL</value></data>
+  <data name="QueryCheckTip" xml:space="preserve"><value>Check the query or the selection without running it (Ctrl+F5)</value></data>
+  <data name="CheckRunning" xml:space="preserve"><value>Checking…</value></data>
+  <data name="CheckIssue" xml:space="preserve"><value>Line {0}: {1}</value></data>
+  <data name="CheckFailed" xml:space="preserve"><value>Check · {0} error(s)</value></data>
+  <data name="CheckPassed" xml:space="preserve"><value>Check · no errors</value></data>
+  <data name="CheckError" xml:space="preserve"><value>Check failed</value></data>
+  <data name="CheckSyntaxOnly" xml:space="preserve"><value>The syntax is correct. (Checked here only: this connection cannot check SQL on the server.)</value></data>
+  <data name="CheckServerPassed" xml:space="preserve"><value>No errors: the server checked {0} statement(s) without running them.</value></data>
+  <data name="CheckServerPartly" xml:space="preserve"><value>No errors: the server checked {0} statement(s) without running them. {1} statement(s) (such as DDL) cannot be checked on the server without running them; their syntax was checked here.</value></data>
   <data name="QueryCompleted" xml:space="preserve"><value>Command completed.</value></data>
   <data name="QueryRowsAffected" xml:space="preserve"><value>{0:N0} rows affected</value></data>
   <data name="QueryTruncated" xml:space="preserve"><value>Only the first {0:N0} rows are shown.</value></data>

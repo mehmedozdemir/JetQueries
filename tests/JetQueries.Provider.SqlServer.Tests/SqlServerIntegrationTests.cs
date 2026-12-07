@@ -209,6 +209,33 @@ public sealed class SqlServerIntegrationTests(SqlServerFixture fixture) : IClass
     }
 
     [Fact]
+    public async Task Sql_is_checked_under_noexec_without_running_it()
+    {
+        await using var connection = await OpenAsync();
+        var database = "jq_" + Guid.NewGuid().ToString("N")[..8];
+        await RunAsync(connection, $"CREATE DATABASE [{database}];");
+        await ((IDatabaseContext)connection).ChangeAsync(database, Token);
+        await RunAsync(connection, "CREATE TABLE dbo.Kart (Id int NOT NULL PRIMARY KEY, No nvarchar(20)); INSERT dbo.Kart VALUES (1, N'A');");
+        var validation = Assert.IsAssignableFrom<ISqlValidation>(connection);
+
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("SELECT No FROM dbo.Kart WHERE Id = @id", [new QueryParameter("id", null)], Token));
+        var wrong = await validation.ValidateAsync("SELECT Id\nFROM dbo.Kart\nWHERE Numara = 1", [], Token);
+        var issue = Assert.Single(wrong.Issues);
+        Assert.Contains("Numara", issue.Message, StringComparison.Ordinal);
+        Assert.Equal(1, issue.Line); // SQL Server reports the line where the statement starts, as SSMS shows it.
+        Assert.NotEmpty((await validation.ValidateAsync("SELECT * FROM WHERE", [], Token)).Issues);
+        Assert.False((await validation.ValidateAsync("SET NOEXEC OFF; DELETE dbo.Kart", [], Token)).Checked);
+
+        // Nothing ran, the database stayed, and the connection runs queries again.
+        Assert.Equal(SqlValidationResult.Valid, await validation.ValidateAsync("DELETE dbo.Kart; DROP TABLE dbo.Kart; USE master;", [], Token));
+        Assert.Equal(database, await ((IDatabaseContext)connection).GetCurrentAsync(Token));
+        var rows = await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("SELECT COUNT(*) FROM dbo.Kart"), Token));
+        Assert.Equal(1, Assert.Single(rows.OfType<RowBatch>().Single().Rows)[0]);
+        await ((IDatabaseContext)connection).ChangeAsync("master", Token);
+        await RunAsync(connection, $"ALTER DATABASE [{database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{database}];");
+    }
+
+    [Fact]
     public async Task Metadata_walks_databases_schemas_objects_columns_and_definitions()
     {
         await using var connection = await OpenAsync();
