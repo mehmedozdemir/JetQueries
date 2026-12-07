@@ -425,6 +425,7 @@
   <data name="StructureCloseTip" xml:space="preserve"><value>Close the panel (unpin all)</value></data>
   <data name="StructureUnpinTip" xml:space="preserve"><value>Unpin</value></data>
   <data name="StructureFilter" xml:space="preserve"><value>Filter columns…</value></data>
+  <data name="StructureLoading" xml:space="preserve"><value>Reading keys…</value></data>
   <data name="StructureForeignKey" xml:space="preserve"><value>Foreign key to {0}</value></data>
   <data name="SchemaReadingHint" xml:space="preserve"><value>Reading the database structure…</value></data>
   <data name="SchemaReading" xml:space="preserve"><value>Reading the structure of {0} for IntelliSense…</value></data>

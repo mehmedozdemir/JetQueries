@@ -53,11 +53,11 @@ public partial class QueryDocumentView : UserControl
         };
 
         // The card's pin: the table's structure goes to the panel on the right.
-        Editor.HoverPinRequested += (_, target) =>
+        Editor.HoverPinRequested += (_, card) =>
         {
-            if (DataContext is QueryDocumentViewModel viewModel)
+            if (DataContext is QueryDocumentViewModel viewModel && card.Target is { } target)
             {
-                _ = viewModel.PinStructureAsync(target);
+                _ = viewModel.PinStructureAsync(target, card.Columns);
             }
         };
 

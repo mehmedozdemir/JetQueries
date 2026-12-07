@@ -425,6 +425,7 @@
   <data name="StructureCloseTip" xml:space="preserve"><value>Paneli kapat (tümünü bırak)</value></data>
   <data name="StructureUnpinTip" xml:space="preserve"><value>Sabitlemeyi kaldır</value></data>
   <data name="StructureFilter" xml:space="preserve"><value>Kolon filtrele…</value></data>
+  <data name="StructureLoading" xml:space="preserve"><value>Anahtarlar okunuyor…</value></data>
   <data name="StructureForeignKey" xml:space="preserve"><value>{0} için yabancı anahtar</value></data>
   <data name="SchemaReadingHint" xml:space="preserve"><value>Veritabanı yapısı okunuyor…</value></data>
   <data name="SchemaReading" xml:space="preserve"><value>{0} yapısı IntelliSense için okunuyor…</value></data>

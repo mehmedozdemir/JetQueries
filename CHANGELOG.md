@@ -266,6 +266,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Accessibility: icon buttons give screen readers their tooltip as name; muted text is darker in both themes (≥ 4.5:1 for small text).
 
 ### Fixed
+- Pinning a table's structure did nothing on a busy database: the panel waited until the columns and foreign keys were read, which waited behind the schema read for completion, and a failure was dropped. It now opens at once with the hover card's columns; the full list and key links follow (keys waited for at most 15 s), and a failure is shown in the panel.
 - UiKit: text boxes and password boxes applied their padding twice (in the template and again inside the text host), so their text started about 8 px further in than in lists and their placeholder, and boxes without a fixed height were 12 px taller than lists. Text boxes now match lists in height and text position.
 - With Turkish chosen in Settings on an English Windows, texts made after start-up (the "i" cards of DBA screens, health check findings, messages) came out in English: the language was set only inside the async start-up. The providers' DBA messages (missing permissions or extensions, Oracle fragmentation) are now Turkish and English too.
 - Export: a late progress report no longer replaces the "rows written" status at the end of an export (the cause of an intermittent test failure).

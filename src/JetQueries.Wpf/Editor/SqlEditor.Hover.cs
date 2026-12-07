@@ -9,7 +9,6 @@ using System.Windows.Threading;
 using System.Windows.Media;
 using JetQueries.Presentation.Resources;
 using JetQueries.Presentation.ViewModels;
-using JetQueries.Sdk;
 using UiKit.Controls;
 
 namespace JetQueries.Wpf.Editor;
@@ -75,11 +74,11 @@ public partial class SqlEditor
                 CloseHover();
                 NavigationRequested?.Invoke(this, offset);
             },
-            info.Target is { } target && HoverPinRequested is not null
+            info.Target is not null && HoverPinRequested is not null
                 ? () =>
                 {
                     CloseHover();
-                    HoverPinRequested?.Invoke(this, target);
+                    HoverPinRequested?.Invoke(this, info);
                 }
                 : null);
         _hoverPopup.PlacementTarget = this;
@@ -142,8 +141,8 @@ public partial class SqlEditor
         return popup;
     }
 
-    /// <summary>Raised when the card's pin is clicked: the table or view to keep in the side panel.</summary>
-    public event EventHandler<DatabaseObject>? HoverPinRequested;
+    /// <summary>Raised when the card's pin is clicked: the card, whose <see cref="SqlHoverInfo.Target"/> is the table or view to keep in the side panel.</summary>
+    public event EventHandler<SqlHoverInfo>? HoverPinRequested;
 
     /// <summary>
     /// The card in its frame: scrolls when a table has many columns, with a link to the object's details and, when

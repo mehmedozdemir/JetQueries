@@ -33,8 +33,18 @@ public sealed partial class PinnedStructure : ObservableObject
     /// <summary>"Table" or "View".</summary>
     public string Kind => ObjectDetailsViewModel.KindName(Target.Kind);
 
-    /// <summary>All its columns, in order.</summary>
-    public IReadOnlyList<PinnedColumn> Columns { get; }
+    /// <summary>All its columns, in order (those known when pinned, then the full list with key links once read).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
+    public partial IReadOnlyList<PinnedColumn> Columns { get; set; }
+
+    /// <summary>Whether the columns and their foreign keys are still being read.</summary>
+    [ObservableProperty]
+    public partial bool IsLoading { get; set; }
+
+    /// <summary>Why the structure could not be read; null when it was.</summary>
+    [ObservableProperty]
+    public partial string? Error { get; set; }
 
     /// <summary>The columns matching <see cref="Filter"/>.</summary>
     [ObservableProperty]
@@ -50,6 +60,8 @@ public sealed partial class PinnedStructure : ObservableObject
 
     /// <summary>"12 columns".</summary>
     public string CountText => string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.HoverColumns), Columns.Count);
+
+    partial void OnColumnsChanged(IReadOnlyList<PinnedColumn> value) => OnFilterChanged(Filter);
 
     partial void OnFilterChanged(string value)
     {

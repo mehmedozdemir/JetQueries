@@ -873,12 +873,18 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Whether the structure panel shows.</summary>
     public bool HasPinnedStructures => PinnedStructures.Count > 0;
 
+    /// <summary>How long the foreign keys of a pinned table are waited for (the metadata connection may be busy
+    /// reading a large schema); after that its columns stay without key links.</summary>
+    internal static TimeSpan ForeignKeyWait { get; set; } = TimeSpan.FromSeconds(15);
+
     /// <summary>
-    /// Pins the structure of <paramref name="target"/> (a table or view) to the side panel: all its columns, with
-    /// the tables their foreign keys point at. Pinned again, it moves to the top and opens.
+    /// Pins the structure of <paramref name="target"/> (a table or view) to the side panel. It shows at once with
+    /// the columns already known (<paramref name="known"/>, the hover card's); all columns and the tables their
+    /// foreign keys point at follow in the background. Pinned again, it moves to the top and opens.
     /// </summary>
     /// <param name="target">The table or view.</param>
-    public async Task PinStructureAsync(DatabaseObject target)
+    /// <param name="known">Columns already read (the hover card's), or null.</param>
+    public async Task PinStructureAsync(DatabaseObject target, IReadOnlyList<ColumnInfo>? known = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (PinnedStructures.FirstOrDefault(p => p.Target.Name.Equals(target.Name)) is { } pinned)
@@ -893,22 +899,30 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
+        var structure = new PinnedStructure(target, [.. (known ?? []).Select(static c => new PinnedColumn(c.Name, c.DataType, c.IsNullable, c.IsPrimaryKey))])
+        {
+            IsLoading = true,
+        };
+        PinnedStructures.Insert(0, structure);
+
         var metadata = SessionMetadata(session);
-        IReadOnlyList<PinnedColumn> columns;
+        var wait = ForeignKeyWait;
         try
         {
-            columns = await _jobs.Enqueue(
+            structure.Columns = await _jobs.Enqueue(
                 "Pin table structure",
                 async context =>
                 {
                     var read = await metadata.GetColumnsAsync(target.Name, context.CancellationToken).ConfigureAwait(false);
                     IReadOnlyList<ForeignKeyInfo> keys = [];
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+                    limit.CancelAfter(wait);
                     try
                     {
-                        keys = await metadata.GetForeignKeysAsync(target.Name, context.CancellationToken).ConfigureAwait(false);
+                        keys = await metadata.GetForeignKeysAsync(target.Name, limit.Token).ConfigureAwait(false);
                     }
-#pragma warning disable CA1031 // The columns are shown without their links when the keys cannot be read.
-                    catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning disable CA1031 // The columns are shown without their links when the keys cannot be read in time.
+                    catch (Exception) when (!context.CancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
                     {
                     }
@@ -919,22 +933,17 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            return;
         }
-#pragma warning disable CA1031 // The reason is shown; nothing is pinned.
+#pragma warning disable CA1031 // The reason is shown in the panel.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Status = ex.Message;
-            return;
+            structure.Error = ex.Message;
         }
-
-        if (PinnedStructures.Any(p => p.Target.Name.Equals(target.Name)))
+        finally
         {
-            return;
+            structure.IsLoading = false;
         }
-
-        PinnedStructures.Insert(0, new PinnedStructure(target, columns));
 
         // The table's own key from this column: "dbo.Customers.Id".
         static string? ReferenceOf(string column, DatabaseObjectName table, IReadOnlyList<ForeignKeyInfo> keys) =>

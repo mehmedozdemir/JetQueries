@@ -726,7 +726,7 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
                 owner.MetadataCalls.Add($"columns:{tableOrView.Name}");
             }
 
-            return Task.FromResult(Columns);
+            return owner.MetadataError is { } error ? Task.FromException<IReadOnlyList<ColumnInfo>>(new InvalidOperationException(error)) : Task.FromResult(Columns);
         }
 
         public async Task<IReadOnlyList<TableColumns>> GetAllColumnsAsync(DatabaseObject? schema, CancellationToken cancellationToken)
