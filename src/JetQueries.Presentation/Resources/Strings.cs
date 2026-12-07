@@ -523,6 +523,7 @@ public static class Strings
     public static string StructureCloseTip => Get(nameof(StructureCloseTip));
     public static string StructureUnpinTip => Get(nameof(StructureUnpinTip));
     public static string StructureFilter => Get(nameof(StructureFilter));
+    public static string StructureLoading => Get(nameof(StructureLoading));
     public static string StructureForeignKey => Get(nameof(StructureForeignKey));
     public static string TitleSearchTip => Get(nameof(TitleSearchTip));
     public static string TitleSearch => Get(nameof(TitleSearch));

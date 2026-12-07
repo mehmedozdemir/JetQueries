@@ -82,4 +82,43 @@ public sealed class PinnedStructureTests
         query.SelectedSession = null;
         Assert.False(query.HasPinnedStructures);
     }
+
+    [Fact]
+    public async Task The_panel_opens_at_once_with_the_cards_columns_while_the_database_is_busy()
+    {
+        await using var env = new TestEnvironment();
+        await env.OpenAsync(TestEnvironment.Definition("Cards"));
+        var query = env.Query();
+        env.Provider.MetadataGate = new TaskCompletionSource();
+
+        var pinning = query.PinStructureAsync(Cards, [new ColumnInfo("Id", "bigint", false, 1, true)]);
+
+        // Shown before anything was read: the card's columns, marked as loading.
+        var pinned = Assert.Single(query.PinnedStructures);
+        Assert.True(query.HasPinnedStructures);
+        Assert.True(pinned.IsLoading);
+        Assert.Equal(["Id"], pinned.VisibleColumns.Select(static c => c.Name));
+
+        env.Provider.MetadataGate.SetResult();
+        await pinning;
+        Assert.False(pinned.IsLoading);
+        Assert.Null(pinned.Error);
+        Assert.Equal(["Id", "CardNo", "Balance"], pinned.VisibleColumns.Select(static c => c.Name));
+        Assert.Equal("3 columns", pinned.CountText);
+    }
+
+    [Fact]
+    public async Task A_structure_that_cannot_be_read_says_why_in_the_panel()
+    {
+        await using var env = new TestEnvironment();
+        await env.OpenAsync(TestEnvironment.Definition("Cards"));
+        var query = env.Query();
+        env.Provider.MetadataError = "The server is not reachable.";
+
+        await query.PinStructureAsync(Cards);
+
+        var pinned = Assert.Single(query.PinnedStructures);
+        Assert.False(pinned.IsLoading);
+        Assert.Contains("not reachable", pinned.Error, StringComparison.Ordinal);
+    }
 }

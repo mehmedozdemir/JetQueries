@@ -942,6 +942,7 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 
 ## Pinned table structure
 - [ ] Hover a table (or alias, or column) in the editor: the card shows a pin at the top right. Click it: a "Tablo yapısı" panel opens on the right with all columns (key icon on the primary key, link icon on foreign-key columns with "… için yabancı anahtar" tool tip), types, NOT NULL.
+- [ ] On a large production database the panel opens at once after the click (with the card's columns); "Anahtarlar okunuyor…" shows until the key links arrive; a read error is shown in red in the panel.
 - [ ] The filter box narrows the columns by name or type; the chevron folds a table; the unpin icon removes it; × on the panel closes it.
 - [ ] Pin a second table: it goes on top; pinning the first again brings it back to the top and opens it. Clicking the table's name opens its details.
 - [ ] Drag the splitter to widen the panel; close and pin again: the width is kept. Another query tab has its own (empty) panel; changing the tab's connection clears it.
