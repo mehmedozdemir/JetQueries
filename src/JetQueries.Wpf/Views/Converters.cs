@@ -345,3 +345,14 @@ public sealed class HexBrushConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>A pinned column's tool tip: "Foreign key to dbo.Customers.Id"; none for a column without one.</summary>
+public sealed class StructureReferenceTipConverter : IValueConverter
+{
+    public static StructureReferenceTipConverter Instance { get; } = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string target ? string.Format(culture, System.Text.CompositeFormat.Parse(JetQueries.Presentation.Resources.Strings.StructureForeignKey), target) : null;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

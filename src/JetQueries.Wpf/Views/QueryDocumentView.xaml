@@ -19,6 +19,12 @@
             <RowDefinition Height="*" MinHeight="60" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <!-- The table structure panel on the right (pinned from the hover card); 0 wide while nothing is pinned -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="200" />
+            <ColumnDefinition x:Name="StructureSplitterColumn" Width="0" />
+            <ColumnDefinition x:Name="StructureColumn" Width="0" />
+        </Grid.ColumnDefinitions>
 
         <!-- Editor, with its info bar below it (as in SSMS) -->
         <Border Grid.Row="1" Style="{StaticResource Pane}">
@@ -183,9 +189,100 @@
             </Grid>
         </Border>
 
+        <!-- Pinned table structures: columns first (key, name, type, the table a foreign key points at) -->
+        <GridSplitter x:Name="StructureSplitter" Grid.Row="1" Grid.RowSpan="3" Grid.Column="1" HorizontalAlignment="Stretch"
+                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                      Visibility="{Binding HasPinnedStructures, Converter={StaticResource BoolToVisibility}}" />
+        <Border x:Name="StructurePanel" Grid.Row="1" Grid.RowSpan="3" Grid.Column="2" Style="{StaticResource Pane}"
+                Visibility="{Binding HasPinnedStructures, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Style="{StaticResource ToolWindow.Header}">
+                    <DockPanel>
+                        <Button x:Name="StructureCloseButton" DockPanel.Dock="Right" Style="{StaticResource Btn.ToolWindow}" c:Ui.Icon="&#xE711;" FontSize="9"
+                                Command="{Binding UnpinAllStructuresCommand}"
+                                ToolTip="{x:Static res:Strings.StructureCloseTip}" AutomationProperties.Name="{x:Static res:Strings.StructureCloseTip}" />
+                        <TextBlock Text="{x:Static res:Strings.StructurePanelTitle}" Style="{StaticResource Text.ToolWindowTitle}" />
+                    </DockPanel>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ItemsControl x:Name="StructureList" ItemsSource="{Binding PinnedStructures}" Focusable="False" Margin="0,0,0,6">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:PinnedStructure}">
+                                <StackPanel>
+                                    <!-- Head: fold, kind, name (opens the details), unpin -->
+                                    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4,5,4,5">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.ToolWindow}" c:Ui.Icon="&#xE77A;" FontSize="11"
+                                                    Command="{Binding DataContext.UnpinStructureCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    ToolTip="{x:Static res:Strings.StructureUnpinTip}" AutomationProperties.Name="{x:Static res:Strings.StructureUnpinTip}" />
+                                            <ToggleButton DockPanel.Dock="Left" IsChecked="{Binding IsExpanded}" FontSize="9" Margin="0,0,4,0">
+                                                <ToggleButton.Style>
+                                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource Btn.ToolWindow}">
+                                                        <Setter Property="c:Ui.Icon" Value="&#xE76C;" />
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter Property="c:Ui.Icon" Value="&#xE70D;" />
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ToggleButton.Style>
+                                            </ToggleButton>
+                                            <Border DockPanel.Dock="Left" CornerRadius="3" Padding="5,0,5,1" Margin="0,0,7,0" VerticalAlignment="Center"
+                                                    Background="{DynamicResource Brush.AccentSoft}">
+                                                <TextBlock Text="{Binding Kind}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" />
+                                            </Border>
+                                            <Button Style="{StaticResource Btn.Link}" Padding="0" HorizontalAlignment="Left" HorizontalContentAlignment="Left"
+                                                    Command="{Binding DataContext.OpenStructureDetailsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    ToolTip="{x:Static res:Strings.HoverOpenDetails}">
+                                                <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Font.Code}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource Brush.Text}" />
+                                            </Button>
+                                        </DockPanel>
+                                    </Border>
+                                    <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}" Margin="6,4,6,4">
+                                        <c:SearchBox Height="24" FontSize="{DynamicResource FontSize.Small}" Margin="0,0,0,4"
+                                                     Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                                                     c:Ui.Placeholder="{x:Static res:Strings.StructureFilter}" />
+                                        <TextBlock Text="{Binding CountText}" Style="{StaticResource Text.Caption}" Margin="2,0,0,3" />
+                                        <ItemsControl ItemsSource="{Binding VisibleColumns}" Focusable="False" Grid.IsSharedSizeScope="True">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:PinnedColumn}">
+                                                    <Grid Margin="0,1" ToolTip="{Binding References, Converter={x:Static v:StructureReferenceTipConverter.Instance}}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="18" />
+                                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock x:Name="KeyIcon" Style="{StaticResource Text.Icon}" FontSize="11" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontFamily="{DynamicResource Font.Code}" Margin="0,0,12,0" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding TypeText}" FontFamily="{DynamicResource Font.Code}" Foreground="{DynamicResource Brush.TextMuted}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsForeignKey}" Value="True">
+                                                            <Setter TargetName="KeyIcon" Property="Text" Value="&#xE71B;" />
+                                                            <Setter TargetName="KeyIcon" Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsPrimaryKey}" Value="True">
+                                                            <Setter TargetName="KeyIcon" Property="Text" Value="{x:Static c:Icons.Key}" />
+                                                            <Setter TargetName="KeyIcon" Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
         <!-- The connection status bar (SSMS's coloured bar): what the last run did, then where the query runs:
              server, user, database and how long the run took. In the environment's colour. -->
-        <Border x:Name="ConnectionStatusBar" Grid.Row="4" Margin="-4,4,-4,-4" Style="{StaticResource ConnectionStatusBar}">
+        <Border x:Name="ConnectionStatusBar" Grid.Row="4" Grid.ColumnSpan="3" Margin="-4,4,-4,-4" Style="{StaticResource ConnectionStatusBar}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <TextBlock x:Name="ServerInfo" Text="{Binding ServerText}" Style="{StaticResource Text.ConnectionStatus}" MaxWidth="260" Margin="16,0,0,0" />

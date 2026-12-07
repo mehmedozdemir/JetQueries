@@ -283,6 +283,9 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
     /// <summary>Every request that reached the "database".</summary>
     public List<QueryRequest> Executed { get; } = [];
 
+    /// <summary>When set, the foreign keys of a table (instead of one from dbo.Orders to it).</summary>
+    public Func<DatabaseObjectName, IReadOnlyList<ForeignKeyInfo>>? ForeignKeysOf { get; set; }
+
     /// <summary>Every text checked on the "server" without running it, with its parameters' names.</summary>
     public List<string> Validated { get; } = [];
 
@@ -649,7 +652,7 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
                 owner.MetadataCalls.Add($"foreignKeys:{table.Name}");
             }
 
-            return Task.FromResult<IReadOnlyList<ForeignKeyInfo>>(
+            return Task.FromResult(owner.ForeignKeysOf?.Invoke(table) ??
                 [new ForeignKeyInfo("FK_Orders_Cards", new(null, "dbo", "Orders"), ["CardRef"], new(null, "dbo", table.Name), ["Id"])]);
         }
 

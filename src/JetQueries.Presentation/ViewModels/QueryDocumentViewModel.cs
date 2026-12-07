@@ -423,6 +423,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         Status = string.Empty;
         Tabs.Add(Messages);
         SelectedTab = Messages;
+        PinnedStructures.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasPinnedStructures));
         RefreshSessions();
     }
 
@@ -834,13 +835,14 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                         var column = columns.FirstOrDefault(c => string.Equals(c.Name, member, StringComparison.OrdinalIgnoreCase));
                         return column is null
                             ? null
-                            : new SqlHoverInfo(column.Name, Strings.HoverColumn, column.DataType + " · " + target.Name) { Column = column };
+                            : new SqlHoverInfo(column.Name, Strings.HoverColumn, column.DataType + " · " + target.Name) { Column = column, Target = target };
                     }
 
                     return new SqlHoverInfo(target.Name.ToString(), kind, Format(Strings.HoverColumns, columns.Count))
                     {
                         Columns = [.. columns.Take(SqlHoverInfo.MaxColumns)],
                         MoreColumns = Math.Max(0, columns.Count - SqlHoverInfo.MaxColumns),
+                        Target = target,
                     };
                 },
                 JobPriority.High,
@@ -862,6 +864,109 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// What a definition opens: its object, or — for a routine pointed at inside a package (<c>pkg.member</c>) —
     /// that routine, as the package lists it (the package itself when it does not).
     /// </summary>
+    /// <summary>
+    /// Tables and views pinned from the hover card into the side panel, newest first. They belong to the window's
+    /// connection and are let go when it changes.
+    /// </summary>
+    public ObservableCollection<PinnedStructure> PinnedStructures { get; } = [];
+
+    /// <summary>Whether the structure panel shows.</summary>
+    public bool HasPinnedStructures => PinnedStructures.Count > 0;
+
+    /// <summary>
+    /// Pins the structure of <paramref name="target"/> (a table or view) to the side panel: all its columns, with
+    /// the tables their foreign keys point at. Pinned again, it moves to the top and opens.
+    /// </summary>
+    /// <param name="target">The table or view.</param>
+    public async Task PinStructureAsync(DatabaseObject target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (PinnedStructures.FirstOrDefault(p => p.Target.Name.Equals(target.Name)) is { } pinned)
+        {
+            PinnedStructures.Move(PinnedStructures.IndexOf(pinned), 0);
+            pinned.IsExpanded = true;
+            return;
+        }
+
+        if (SelectedSession?.Session is not { } session)
+        {
+            return;
+        }
+
+        var metadata = SessionMetadata(session);
+        IReadOnlyList<PinnedColumn> columns;
+        try
+        {
+            columns = await _jobs.Enqueue(
+                "Pin table structure",
+                async context =>
+                {
+                    var read = await metadata.GetColumnsAsync(target.Name, context.CancellationToken).ConfigureAwait(false);
+                    IReadOnlyList<ForeignKeyInfo> keys = [];
+                    try
+                    {
+                        keys = await metadata.GetForeignKeysAsync(target.Name, context.CancellationToken).ConfigureAwait(false);
+                    }
+#pragma warning disable CA1031 // The columns are shown without their links when the keys cannot be read.
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+                    {
+                    }
+
+                    return (IReadOnlyList<PinnedColumn>)[.. read.Select(c => new PinnedColumn(c.Name, c.DataType, c.IsNullable, c.IsPrimaryKey, ReferenceOf(c.Name, target.Name, keys)))];
+                },
+                JobPriority.High).Completion;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // The reason is shown; nothing is pinned.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Status = ex.Message;
+            return;
+        }
+
+        if (PinnedStructures.Any(p => p.Target.Name.Equals(target.Name)))
+        {
+            return;
+        }
+
+        PinnedStructures.Insert(0, new PinnedStructure(target, columns));
+
+        // The table's own key from this column: "dbo.Customers.Id".
+        static string? ReferenceOf(string column, DatabaseObjectName table, IReadOnlyList<ForeignKeyInfo> keys) =>
+            keys.FirstOrDefault(k => k.Table.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase) && k.Columns.Contains(column, StringComparer.OrdinalIgnoreCase)) is { } key
+                ? key.ReferencedTable + "." + key.ReferencedColumns[Math.Min(key.Columns.ToList().FindIndex(c => c.Equals(column, StringComparison.OrdinalIgnoreCase)), key.ReferencedColumns.Count - 1)]
+                : null;
+    }
+
+    /// <summary>Removes a structure from the side panel.</summary>
+    [RelayCommand]
+    private void UnpinStructure(PinnedStructure? structure)
+    {
+        if (structure is not null)
+        {
+            PinnedStructures.Remove(structure);
+        }
+    }
+
+    /// <summary>Closes the side panel: every pinned structure goes.</summary>
+    [RelayCommand]
+    private void UnpinAllStructures() => PinnedStructures.Clear();
+
+    /// <summary>Opens a pinned table's details (the Ctrl+Click view).</summary>
+    [RelayCommand]
+    private void OpenStructureDetails(PinnedStructure? structure)
+    {
+        if (structure is not null && SelectedSession?.Session is { } session)
+        {
+            DetailsRequested?.Invoke(this, new ObjectDetailsRequest(session.Definition.Id, structure.Target));
+        }
+    }
+
     private static async Task<DatabaseObject?> TargetOfAsync(SqlDefinition? definition, SessionMetadataProvider metadata, CancellationToken cancellationToken)
     {
         if (definition?.Target is not { } target)
@@ -1139,7 +1244,11 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         SelectedSession = Sessions.FirstOrDefault(s => ReferenceEquals(s.Session, selected)) ?? (Sessions.Count == 1 || selected is null ? Sessions.FirstOrDefault() : null);
     }
 
-    partial void OnSelectedSessionChanged(SessionOption? value) => _ = AttachChannelAsync(value?.Session);
+    partial void OnSelectedSessionChanged(SessionOption? value)
+    {
+        PinnedStructures.Clear();
+        _ = AttachChannelAsync(value?.Session);
+    }
 
     partial void OnSelectedDatabaseChanged(string? value)
     {

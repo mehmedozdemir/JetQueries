@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using System.Windows.Media;
 using JetQueries.Presentation.Resources;
 using JetQueries.Presentation.ViewModels;
+using JetQueries.Sdk;
 using UiKit.Controls;
 
 namespace JetQueries.Wpf.Editor;
@@ -67,11 +68,20 @@ public partial class SqlEditor
         _toolTip.IsOpen = false;
         _hoverPopup ??= CreateHoverPopup();
         _hoverPopup.IsOpen = false;
-        _hoverPopup.Child = HoverCard(info, () =>
-        {
-            CloseHover();
-            NavigationRequested?.Invoke(this, offset);
-        });
+        _hoverPopup.Child = HoverCard(
+            info,
+            () =>
+            {
+                CloseHover();
+                NavigationRequested?.Invoke(this, offset);
+            },
+            info.Target is { } target && HoverPinRequested is not null
+                ? () =>
+                {
+                    CloseHover();
+                    HoverPinRequested?.Invoke(this, target);
+                }
+                : null);
         _hoverPopup.PlacementTarget = this;
         _hoverPopup.IsOpen = true;
         _hoverCloseTimer?.Stop();
@@ -132,10 +142,26 @@ public partial class SqlEditor
         return popup;
     }
 
-    /// <summary>The card in its frame: scrolls when a table has many columns, with a link to the object's details.</summary>
-    internal static Border HoverCard(SqlHoverInfo info, Action? openDetails)
+    /// <summary>Raised when the card's pin is clicked: the table or view to keep in the side panel.</summary>
+    public event EventHandler<DatabaseObject>? HoverPinRequested;
+
+    /// <summary>
+    /// The card in its frame: scrolls when a table has many columns, with a link to the object's details and, when
+    /// <paramref name="pin"/> is given, a pin that keeps the table's structure in the side panel.
+    /// </summary>
+    internal static Border HoverCard(SqlHoverInfo info, Action? openDetails, Action? pin = null)
     {
-        var body = Card(info);
+        Button? pinButton = null;
+        if (pin is not null)
+        {
+            pinButton = new Button { ToolTip = Strings.HoverPinTip, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            pinButton.SetResourceReference(StyleProperty, "Btn.ToolWindow");
+            Ui.SetIcon(pinButton, "");
+            System.Windows.Automation.AutomationProperties.SetName(pinButton, Strings.HoverPinTip);
+            pinButton.Click += (_, _) => pin();
+        }
+
+        var body = Card(info, pinButton);
         var content = new DockPanel();
         if (openDetails is not null)
         {
@@ -170,12 +196,18 @@ public partial class SqlEditor
         return card;
     }
 
-    internal static StackPanel Card(SqlHoverInfo info)
+    internal static StackPanel Card(SqlHoverInfo info, UIElement? headerAction = null)
     {
         var stack = new StackPanel { MaxWidth = 460, Margin = new Thickness(2) };
 
-        // "TABLO  dbo.Cards"
+        // "TABLO  dbo.Cards", and the pin on the right
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+        if (headerAction is not null)
+        {
+            DockPanel.SetDock(headerAction, Dock.Right);
+            head.Children.Add(headerAction);
+        }
+
         var kind = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         kind.SetResourceReference(Border.BackgroundProperty, "Brush.AccentSoft");
         var kindText = new TextBlock { Text = info.Kind.ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold };

@@ -52,6 +52,15 @@ public partial class QueryDocumentView : UserControl
             }
         };
 
+        // The card's pin: the table's structure goes to the panel on the right.
+        Editor.HoverPinRequested += (_, target) =>
+        {
+            if (DataContext is QueryDocumentViewModel viewModel)
+            {
+                _ = viewModel.PinStructureAsync(target);
+            }
+        };
+
         // Another query or another connection may mean another language: check the text again.
         DataContextChanged += (_, _) => _ = Editor.RefreshDiagnosticsAsync();
         Loaded += (_, _) => Editor.FocusText();
@@ -90,12 +99,30 @@ public partial class QueryDocumentView : UserControl
             }
 
             ShowConnectionState();
+            ShowStructurePanel();
             Dispatcher.BeginInvoke(Editor.RefreshChanges, System.Windows.Threading.DispatcherPriority.Background);
         };
 
         _elapsedTimer.Tick += (_, _) => (DataContext as QueryDocumentViewModel)?.TickElapsed();
         Unloaded += (_, _) => _elapsedTimer.Stop();
         ShowConnectionState();
+    }
+
+    // The structure panel's width while it shows; the splitter changes it, and it is kept while the panel is closed.
+    private double _structureWidth = 300;
+
+    /// <summary>Opens the structure column while the query has pinned tables, and closes it (keeping its width) when not.</summary>
+    private void ShowStructurePanel()
+    {
+        var show = DataContext is QueryDocumentViewModel { HasPinnedStructures: true };
+        if (!show && StructureColumn.ActualWidth > 0)
+        {
+            _structureWidth = StructureColumn.ActualWidth;
+        }
+
+        StructureSplitterColumn.Width = new System.Windows.GridLength(show ? 5 : 0);
+        StructureColumn.MinWidth = show ? 180 : 0;
+        StructureColumn.Width = new System.Windows.GridLength(show ? _structureWidth : 0);
     }
 
     private void OnStatusSourceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -107,6 +134,9 @@ public partial class QueryDocumentView : UserControl
                 break;
             case nameof(QueryDocumentViewModel.IsRunning) or nameof(QueryDocumentViewModel.SelectedSession):
                 ShowConnectionState();
+                break;
+            case nameof(QueryDocumentViewModel.HasPinnedStructures):
+                ShowStructurePanel();
                 break;
             default:
                 break;

@@ -420,6 +420,12 @@
   <data name="HoverColumns" xml:space="preserve"><value>{0} sütun</value></data>
   <data name="HoverMoreColumns" xml:space="preserve"><value>… ve {0} sütun daha</value></data>
   <data name="HoverOpenDetails" xml:space="preserve"><value>Ayrıntıları aç (Ctrl+Tık)</value></data>
+  <data name="HoverPinTip" xml:space="preserve"><value>Sabitle: yapıyı sağdaki panelde tut</value></data>
+  <data name="StructurePanelTitle" xml:space="preserve"><value>Tablo yapısı</value></data>
+  <data name="StructureCloseTip" xml:space="preserve"><value>Paneli kapat (tümünü bırak)</value></data>
+  <data name="StructureUnpinTip" xml:space="preserve"><value>Sabitlemeyi kaldır</value></data>
+  <data name="StructureFilter" xml:space="preserve"><value>Kolon filtrele…</value></data>
+  <data name="StructureForeignKey" xml:space="preserve"><value>{0} için yabancı anahtar</value></data>
   <data name="SchemaReadingHint" xml:space="preserve"><value>Veritabanı yapısı okunuyor…</value></data>
   <data name="SchemaReading" xml:space="preserve"><value>{0} yapısı IntelliSense için okunuyor…</value></data>
   <data name="HoverPrimaryKey" xml:space="preserve"><value>Birincil anahtar</value></data>
