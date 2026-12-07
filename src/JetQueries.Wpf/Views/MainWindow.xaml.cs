@@ -18,6 +18,12 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         StateChanged += OnStateChanged;
 
+        // The name in the middle of the title bar, the caption buttons in the corner.
+        TitleBar.SizeChanged += (_, _) => PlaceTitle();
+        TitleLeft.SizeChanged += (_, _) => PlaceTitle();
+        TitleMark.SizeChanged += (_, _) => PlaceTitle();
+        Loaded += (_, _) => PlaceTitle();
+
         // The theme button shows the theme it switches to.
         ThemeManager.ThemeChanged += UpdateThemeIcon;
         Closed += (_, _) => ThemeManager.ThemeChanged -= UpdateThemeIcon;
@@ -143,6 +149,38 @@ public partial class MainWindow : Window
 
     // A maximized window without Windows' frame reaches past the screen by the resize border: the content is
     // kept inside, and the maximize button shows "restore".
+    /// <summary>
+    /// Puts the logo and name in the middle of the title bar: the window's middle when it fits between the menu (and
+    /// search box) and the buttons on the right, else the middle of that free space, else nowhere. The caption
+    /// buttons sit in the window's corner whatever the bar's padding (which follows the density).
+    /// </summary>
+    internal void PlaceTitle()
+    {
+        var padding = TitleBar.Padding;
+        CaptionButtons.Margin = new Thickness(10, -padding.Top, -padding.Right, 0);
+        if (!TitleBar.IsLoaded || TitleMark.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        const double Gap = 16;
+        var inner = TitleBar.ActualWidth - padding.Left - padding.Right;
+        var left = TitleLeft.ActualWidth + Gap;
+        var right = SettingsButton.TranslatePoint(default, TitleLeft.Parent as UIElement ?? TitleBar).X - Gap;
+        var width = TitleMark.ActualWidth;
+        if (right - left < width)
+        {
+            TitleMark.Visibility = Visibility.Hidden;
+            return;
+        }
+
+        // The window's middle, in the bar's content (the bar starts at the window's left edge).
+        var middle = (TitleBar.ActualWidth / 2) - padding.Left - (width / 2);
+        var x = middle >= left && middle + width <= right ? middle : left + ((right - left - width) / 2);
+        TitleMark.Margin = new Thickness(Math.Max(0, Math.Min(x, inner - width)), 0, 0, 0);
+        TitleMark.Visibility = Visibility.Visible;
+    }
+
     private void OnStateChanged(object? sender, EventArgs e)
     {
         var border = SystemParameters.WindowResizeBorderThickness;

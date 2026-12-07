@@ -39,14 +39,10 @@
         </Grid.RowDefinitions>
 
         <!-- ================= Toolbar ================= -->
-        <Border Style="{StaticResource Toolbar.Compact}">
+        <Border x:Name="TitleBar" Style="{StaticResource Toolbar.Compact}">
+            <Grid>
             <DockPanel>
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- The mark (Assets/Logo.xaml), the same drawing as the exe's icon -->
-                    <Image x:Name="Logo" Source="{StaticResource Brand.Logo}" Width="28" Height="28" Margin="0,0,7,0"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="JetQueries" FontSize="{DynamicResource FontSize.Subtitle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-
+                <StackPanel x:Name="TitleLeft" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Main menu -->
                     <Menu x:Name="MainMenu" VerticalAlignment="Center" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
                         <MenuItem Header="{x:Static res:Strings.MenuFile}">
@@ -139,22 +135,34 @@
 
                 </StackPanel>
 
-                <!-- The window's own caption buttons (the menu row is the title bar) -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button x:Name="MinimizeButton" Style="{StaticResource Btn.Caption}" c:Ui.Icon="&#xE921;" Click="OnMinimize"
+                <!-- The window's own caption buttons (the menu row is the title bar), Windows' size: 46 x 32, flush with
+                     the window's top right corner -->
+                <StackPanel x:Name="CaptionButtons" DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Top"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinimizeButton" Style="{StaticResource Btn.WindowCaption}" c:Ui.Icon="&#xE921;" Click="OnMinimize"
                             ToolTip="{x:Static res:Strings.WindowMinimize}" />
-                    <Button x:Name="MaximizeButton" Style="{StaticResource Btn.Caption}" c:Ui.Icon="&#xE922;" Click="OnMaximize"
+                    <Button x:Name="MaximizeButton" Style="{StaticResource Btn.WindowCaption}" c:Ui.Icon="&#xE922;" Click="OnMaximize"
                             ToolTip="{x:Static res:Strings.WindowMaximize}" />
-                    <Button x:Name="CloseButton" Style="{StaticResource Btn.Caption.Close}" c:Ui.Icon="&#xE8BB;" Click="OnCloseWindow"
+                    <Button x:Name="CloseButton" Style="{StaticResource Btn.WindowCaption.Close}" c:Ui.Icon="&#xE8BB;" Click="OnCloseWindow"
                             ToolTip="{x:Static res:Strings.WindowClose}" />
                 </StackPanel>
                 <Button x:Name="ThemeButton" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon.Compact}" WindowChrome.IsHitTestVisibleInChrome="True"
                         Command="{Binding ToggleThemeCommand}" ToolTip="{x:Static res:Strings.ToggleTheme}" Margin="4,0,0,0" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Settings}" Command="{Binding OpenSettingsCommand}"
+                <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon.Compact}" c:Ui.Icon="{x:Static c:Icons.Settings}" Command="{Binding OpenSettingsCommand}"
                         ToolTip="{x:Static res:Strings.SettingsTip}" WindowChrome.IsHitTestVisibleInChrome="True" />
                 <!-- Empty caption: drag to move, double-click to maximize -->
                 <Grid />
             </DockPanel>
+
+            <!-- The mark (Assets/Logo.xaml, the exe's icon) and the name, in the middle of the title bar: the window's
+                 middle when there is room, else the middle of the free space between the menu and the buttons; hidden
+                 when even that is too narrow (MainWindow.PlaceTitle). Clicks go through to the caption. -->
+            <StackPanel x:Name="TitleMark" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Image x:Name="Logo" Source="{StaticResource Brand.Logo}" Width="20" Height="20" Margin="0,0,7,0"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="JetQueries" FontSize="{DynamicResource FontSize.Body}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            </Grid>
         </Border>
 
         <!-- ================= Toolbars (as in SSMS): the standard row, then the SQL editor row ================= -->
