@@ -284,8 +284,10 @@
                                         Background="{Binding SelectedItem.Environment, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static v:EnvironmentFrameConverter.Instance}}" />
                             </Grid>
                         </Border>
-                        <!-- Above the pane, overlapping its top border by a pixel so the selected tab opens into it -->
-                        <TabPanel Grid.Row="0" IsItemsHost="True" Margin="0,0,34,-1" Panel.ZIndex="1" />
+                        <!-- Above the pane, overlapping its top border by a pixel so the selected tab opens into it. A wrap
+                             panel, not WPF's TabPanel: that one stretches the tabs of every row to the full width once
+                             they wrap, so a tab grows far past its close button. -->
+                        <WrapPanel Grid.Row="0" IsItemsHost="True" Margin="0,0,34,-1" Panel.ZIndex="1" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

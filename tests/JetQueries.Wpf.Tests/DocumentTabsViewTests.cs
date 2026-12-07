@@ -80,4 +80,31 @@ public sealed class DocumentTabsViewTests
 
         Assert.True(colours > 20, $"rendered only {colours} distinct colours.");
     }
+
+    [Fact]
+    public async Task Tabs_that_wrap_keep_their_own_width()
+    {
+        var widths = await WpfTestHost.RunAsync(async () =>
+        {
+            await using var env = new TestEnvironment();
+            var ui = new WpfUiDispatcher();
+            var documents = new DocumentsViewModel(env.Manager, env.Metadata, env.History, env.Jobs, env.Dialogs, ui);
+            for (var i = 0; i < 14; i++)
+            {
+                documents.Open("Q" + i.ToString(CultureInfo.InvariantCulture), "SELECT 1", null);
+            }
+
+            var shell = new MainWindowViewModel(new EditorActionsTests.NoTheme(), ui, env.Connections(), documents, new HistoryViewModel(env.History, env.Jobs, env.Dialogs, ui, documents));
+            var window = new MainWindow(shell) { Width = 900, Height = 560, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+            window.Show();
+            await EditorActionsTests.Idle();
+            var tabs = EditorActionsTests.All<TabItem>(window).Where(static t => t.DataContext is QueryDocumentViewModel).ToList();
+            Assert.True(tabs.Select(t => Math.Round(t.TranslatePoint(default, window).Y)).Distinct().Count() > 1, "the tabs did not wrap");
+            var result = tabs.Max(static t => t.ActualWidth);
+            window.Close();
+            return result;
+        });
+
+        Assert.True(widths < 200, $"a short tab is {widths} px wide: the row stretched it.");
+    }
 }
