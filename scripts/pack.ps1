@@ -50,6 +50,8 @@ try {
     Invoke-Checked 'dotnet tool restore' { dotnet tool restore }
 
     if (-not $Version) {
+        # MinVer's target comes from its package: a fresh clone (CI) has to restore before asking it.
+        Invoke-Checked 'dotnet restore' { dotnet restore $project -r $Runtime }
         $Version = (dotnet msbuild $project -nologo -t:MinVer -getProperty:MinVerVersion).Trim()
         if ($LASTEXITCODE -ne 0 -or -not $Version) { throw 'Could not read the version from MinVer.' }
     }
