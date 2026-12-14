@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 - Check SQL without running it (Query > Check SQL, Ctrl+F5, the ✓ on the SQL toolbar), as SSMS's Parse: the selection or the whole text is checked for syntax here, then on the server, and errors go to Messages with their editor line. SQL Server compiles under `SET NOEXEC ON` (unknown columns, undeclared variables; a batch that switches NOEXEC itself is not checked); PostgreSQL plans queries and DML with `EXPLAIN` (under a savepoint inside an open transaction); Oracle parses queries and DML with `DBMS_SQL.PARSE`; SQLite `EXPLAIN`s every statement. DDL that Oracle and PostgreSQL would run while parsing is reported as not checked. Placeholders are bound to NULL. SDK (preview): `ISqlValidation`.
 - Pin a table's structure: the hover card of a table, view or column has a pin; the table goes to a "Table structure" panel on the right of the query with all its columns (key and foreign-key marks, type, NOT NULL, a foreign key's target in the tool tip), a column filter, fold, unpin and a link to the details. Several tables can be pinned; the panel belongs to the query tab.
@@ -28,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - SDK (preview): `IBulkColumnMetadataProvider` (a schema's columns in one read), `IMetadataPreloader` and `ISqlMetadataWarmUp`.
 
 ### Changed
+- Document tabs redrawn in the Visual Studio / SSMS way: flat text on the window colour without borders or coloured edges; the selected tab takes the pane's colour with thin sides and a 2 px top line (accent, or the connection's environment colour); the close button shows on the selected tab and under the mouse only; a connected tab shows a dot in its environment colour (grey without one).
 - Title bar: the logo (a size smaller) and the name sit in the middle of the bar (the window's middle when there is room, else the middle of the free space; hidden when the window is too narrow); the minimize, maximize and close buttons have Windows' own size (46 × 32, 10 px glyph, square) in the window's corner.
 - Object explorer in the SSMS layout (step 4 of the interface update): a SQL Server or PostgreSQL database opens straight into Tables, Views, Synonyms and Programmability (procedures, functions, sequences, types; Oracle packages too), and each folder lists the objects of every schema as "schema.name" (dbo.Cards). The explorer's "…" menu > "Şemalara göre grupla" brings back schemas as folders (kept between sessions). The toolbar starts with "Bağlan ▾" (new connection, import connections). A folder not opened yet no longer shows an empty "()".
 - The window's status bar says "Ready" and keeps the background work and updates; a query's status, caret position and connection moved to its own info and status bars.
@@ -243,8 +246,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   setting are listed as not taken; the pasted text is cleared once read. The explorer shows each connection with
   its type's mark. SDK preview: `IConnectionStringImport` (`ParsedConnectionString`) and `IProviderAppearance`
   (mark as SVG path data, colour, description).
-
-### Changed
 - Activity monitor: the grid measures its columns from the first sessions read, not from the empty table it starts with.
 - Explorer: at start-up every connection folder is closed; folders opened during the session stay open through a refresh, and Go to object opens the folders of what it reveals.
 - Results: decimal(p,s), numeric and NUMBER(p,s) values are shown with their declared scale (1500.00, not 1500.0) in the grid, text, record, copy and export.
@@ -286,10 +287,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   waiting on a lock never runs afterwards. A cancel that takes long says why in the status line.
 - History panel: two loads finishing together could fill the list twice.
 - The × of a query tab did nothing (its command binding did not resolve inside the tab header); closing the last
-  tab now leaves the empty page with "New query" instead of opening a new tab at once.### Changed
-- Document tabs redrawn in the Visual Studio / SSMS way: flat text on the window colour without borders or coloured edges; the selected tab takes the pane's colour with thin sides and a 2 px top line (accent, or the connection's environment colour); the close button shows on the selected tab and under the mouse only; a connected tab shows a dot in its environment colour (grey without one).
-
-### Fixed
+  tab now leaves the empty page with "New query" instead of opening a new tab at once.
 - Document tabs that wrap onto several rows keep their own width; WPF's tab panel stretched every row to the full width, so a tab grew far past its close button.
 
-
+[Unreleased]: https://github.com/mehmedozdemir/JetQueries/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mehmedozdemir/JetQueries/releases/tag/v0.1.0
