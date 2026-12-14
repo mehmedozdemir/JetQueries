@@ -209,7 +209,7 @@ public partial class SqlEditor
 
         var kind = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         kind.SetResourceReference(Border.BackgroundProperty, "Brush.AccentSoft");
-        var kindText = new TextBlock { Text = info.Kind.ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+        var kindText = new TextBlock { Text = info.Kind.ToUpper(CultureInfo.CurrentUICulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold };
         kindText.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Accent");
         kind.Child = kindText;
         DockPanel.SetDock(kind, Dock.Left);

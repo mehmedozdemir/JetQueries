@@ -30,8 +30,7 @@ public sealed class TitleBarTests
             var logo = (Image)window.FindName("Logo");
             Assert.Equal(20, logo.Width);
             Assert.True(mark.IsVisible);
-            var middle = mark.TranslatePoint(default, window).X + (mark.ActualWidth / 2);
-            Assert.InRange(middle, (window.ActualWidth / 2) - 2, (window.ActualWidth / 2) + 2);
+            AssertPlaced(window, mark);
 
             var close = (Button)window.FindName("CloseButton");
             var minimize = (Button)window.FindName("MinimizeButton");
@@ -44,12 +43,9 @@ public sealed class TitleBarTests
             // Narrower: never over the menu, search box or the buttons; hidden when there is no room.
             window.Width = 1100;
             await EditorActionsTests.Idle();
-            var left = ((StackPanel)window.FindName("TitleLeft")).TranslatePoint(default, window).X + ((StackPanel)window.FindName("TitleLeft")).ActualWidth;
-            var right = ((Button)window.FindName("SettingsButton")).TranslatePoint(default, window).X;
             if (mark.IsVisible)
             {
-                var x = mark.TranslatePoint(default, window).X;
-                Assert.True(x >= left && x + mark.ActualWidth <= right, $"the name ({x}) overlaps the bar's content ({left}..{right}).");
+                AssertPlaced(window, mark);
             }
 
             window.Width = 820;
@@ -58,5 +54,26 @@ public sealed class TitleBarTests
             window.Close();
             return 0;
         });
+    }
+
+    // The window's middle when the name fits there between the menu and the buttons (16 px apart), else inside the
+    // free space between them. A window wider than the screen is cut to it (CI runners have small screens), so the
+    // test decides from the widths it got.
+    private static void AssertPlaced(Window window, FrameworkElement mark)
+    {
+        const double Gap = 16;
+        var titleLeft = (FrameworkElement)window.FindName("TitleLeft");
+        var left = titleLeft.TranslatePoint(default, window).X + titleLeft.ActualWidth + Gap;
+        var right = ((FrameworkElement)window.FindName("SettingsButton")).TranslatePoint(default, window).X - Gap;
+        var x = mark.TranslatePoint(default, window).X;
+        var centred = (window.ActualWidth - mark.ActualWidth) / 2;
+        if (centred >= left - 1 && centred + mark.ActualWidth <= right + 1)
+        {
+            Assert.InRange(x, centred - 2, centred + 2);
+        }
+        else
+        {
+            Assert.True(x >= left - 1 && x + mark.ActualWidth <= right + 1, $"the name ({x:0}) overlaps the bar's content ({left:0}..{right:0}).");
+        }
     }
 }

@@ -170,7 +170,7 @@ public sealed class InfoButton : Button
 
     private static TextBlock Heading(string text)
     {
-        var heading = new TextBlock { Text = text.ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
+        var heading = new TextBlock { Text = text.ToUpper(CultureInfo.CurrentUICulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
         heading.SetResourceReference(TextBlock.ForegroundProperty, "Brush.TextMuted");
         return heading;
     }
