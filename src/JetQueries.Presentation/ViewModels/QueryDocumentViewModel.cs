@@ -655,8 +655,8 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     /// <summary>The environment's name ("PRODUCTION"); null when not marked.</summary>
     public string? EnvironmentName => Environment switch
     {
-        ConnectionEnvironment.Production => Strings.EnvironmentProduction.ToUpper(CultureInfo.CurrentCulture),
-        ConnectionEnvironment.Test => Strings.EnvironmentTest.ToUpper(CultureInfo.CurrentCulture),
+        ConnectionEnvironment.Production => Strings.EnvironmentProduction.ToUpper(CultureInfo.CurrentUICulture),
+        ConnectionEnvironment.Test => Strings.EnvironmentTest.ToUpper(CultureInfo.CurrentUICulture),
         ConnectionEnvironment.Development => Strings.EnvironmentDevelopment,
         _ => null,
     };

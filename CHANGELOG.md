@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Fixed
+- The Turkish interface on a Windows set to an English region said "ÜRETIM" instead of "ÜRETİM": environment names, hover card kinds and help headings are upper-cased in the interface's language, not the region's.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

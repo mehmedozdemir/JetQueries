@@ -37,7 +37,8 @@ public sealed class QueryToolbarTests
 
             var view = new QueryToolbarView { DataContext = query };
             var editor = new QueryDocumentView { DataContext = query, Height = 200 };
-            var panel = new DockPanel();
+            // The content is sized, not the window: a window wider than the screen is cut to it (CI runners have small screens).
+            var panel = new DockPanel { Width = 1600, HorizontalAlignment = HorizontalAlignment.Left };
             DockPanel.SetDock(view, Dock.Top);
             panel.Children.Add(view);
             panel.Children.Add(editor);
@@ -70,7 +71,7 @@ public sealed class QueryToolbarTests
             var steps = new List<int>();
             foreach (var width in Widths)
             {
-                window.Width = width;
+                panel.Width = width;
                 await EditorActionsTests.Idle();
                 steps.Add(view.ToolbarStep);
                 var right = rollback.TranslatePoint(new Point(rollback.ActualWidth, 0), toolbar).X;
@@ -96,7 +97,7 @@ public sealed class QueryToolbarTests
 
             // The editing tools are then in the "more" menu; widening brings them back.
             Assert.Equal(Visibility.Visible, ((FrameworkElement)view.FindName("EditToolsMore")).Visibility);
-            window.Width = 1600;
+            panel.Width = 1600;
             await EditorActionsTests.Idle();
             Assert.Equal(QueryToolbarView.FullToolbar, view.ToolbarStep);
             Assert.Equal(Visibility.Collapsed, ((FrameworkElement)view.FindName("EditToolsMore")).Visibility);
