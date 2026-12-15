@@ -123,6 +123,15 @@ public partial class ConnectionsView : UserControl
         }
     }
 
+    // Rows that nothing can be done with ("Loading…", an environment group, a key prefix) show no empty menu.
+    private void OnItemMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (DataContext is ConnectionsViewModel { HasSeveralPicked: false, Selected: MessageNodeViewModel or GroupNodeViewModel or KeyFolderNodeViewModel })
+        {
+            e.Handled = true;
+        }
+    }
+
     private Point _dragStart;
     private IReadOnlyList<ExplorerNodeViewModel> _dragged = [];
     private ExplorerNodeViewModel? _dragNode;

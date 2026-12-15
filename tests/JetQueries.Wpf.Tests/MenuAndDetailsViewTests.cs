@@ -95,6 +95,48 @@ public sealed class MenuAndDetailsViewTests
     }
 
     [Fact]
+    public async Task The_menu_starts_with_Connect_on_a_closed_connection_and_New_query_on_an_open_one()
+    {
+        await WpfTestHost.RunAsync(async () =>
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("tr");
+            await using var env = new TestEnvironment();
+            var (connections, node) = await TestEnvironment.ConnectAsync(env);
+            var view = new ConnectionsView { DataContext = connections };
+            var host = new Window { Content = view, Width = 320, Height = 600, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+            host.Show();
+            await EditorActionsTests.Idle();
+            var item = view.ContainerOf(node)!;
+            item.IsSelected = true;
+
+            var open = await Shown();
+            Assert.Equal(Presentation.Resources.Strings.QueryNew, open[0]);
+            Assert.Contains(Presentation.Resources.Strings.ConnectionDisconnect, open);
+            Assert.DoesNotContain(Presentation.Resources.Strings.ConnectionConnect, open);
+
+            // The same node after disconnecting, still selected.
+            await connections.ToggleConnectionCommand.ExecuteAsync(null);
+            var closed = await Shown();
+            Assert.Equal([Presentation.Resources.Strings.ConnectionConnect, Presentation.Resources.Strings.QueryNew], closed.Take(2));
+            Assert.DoesNotContain(Presentation.Resources.Strings.ConnectionDisconnect, closed);
+            host.Close();
+            return 0;
+
+            async Task<List<string>> Shown()
+            {
+                var menu = item.ContextMenu!;
+                menu.PlacementTarget = item;
+                menu.IsOpen = true;
+                await EditorActionsTests.Idle();
+                var shown = menu.Items.OfType<MenuItem>().Where(static m => m.IsVisible).Select(static m => (string)m.Header).ToList();
+                Assert.IsType<MenuItem>(menu.Items.Cast<FrameworkElement>().First(static e => e.IsVisible));
+                menu.IsOpen = false;
+                return shown;
+            }
+        });
+    }
+
+    [Fact]
     public async Task Column_headers_show_the_data_type_and_the_details_window_renders()
     {
         var directory = Path.Combine(AppContext.BaseDirectory, "screenshots");

@@ -950,3 +950,10 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 ## Title bar
 - [ ] The logo (smaller) and "JetQueries" sit in the middle of the title bar; narrowing the window moves them into the free space, and hides them before they touch the search box or the buttons.
 - [ ] Minimize / maximize / close are Windows-sized (46 × 32) in the top right corner; close turns red on hover; dragging and double-clicking the empty bar still move and maximize the window. Check in compact and roomy density.
+
+## Connection menu and New query target
+- [ ] Right-click a closed connection: "Bağlan" is first, "Yeni sorgu" second, no "Bağlantıyı kes". Connect, right-click again: "Yeni sorgu" is first, "Bağlantıyı kes" is after "Yenile".
+- [ ] Right-click a folder: only folder items. A column: "Yeni sorgu" only. "Yükleniyor…" and an environment group: no menu.
+- [ ] Two open connections A and B: select B in the explorer, Ctrl+N (and the toolbar button): the tab is on B. Select a table of A: the new tab is on A, in the table's database.
+- [ ] Select a closed connection, press "Yeni sorgu": the tab opens at once, the connection connects and the tab takes it. With a password prompt cancelled the tab stays without a connection; it never lands on another one.
+- [ ] History: open a run of a closed connection: the tab has the text and no connection until that connection is opened.

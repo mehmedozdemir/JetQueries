@@ -54,6 +54,9 @@ public partial class MainWindowViewModel : ObservableObject
         // "New query" on an explorer node opens a tab on its connection and database.
         connections.NewQueryRequested += (_, request) => _ = documents.OpenAsync(request);
 
+        // "New query" of the toolbar (Ctrl+N) does the same for whatever is selected in the explorer.
+        documents.OpenOnExplorerSelection = connections.OpenQueryOnSelection;
+
         // Details of an object: from the explorer (Details, F4) and from the editor (Ctrl+Click, F12).
         connections.DetailsRequested += (_, request) => ShowDetails(request);
         connections.KeyRequested += (_, key) => documents.OpenKey(key);
@@ -64,7 +67,7 @@ public partial class MainWindowViewModel : ObservableObject
         connections.DatabaseDetailRequested += (_, detail) => documents.OpenDatabaseDetail(detail);
         documents.DetailsRequested += (_, request) => ShowDetails(request);
 
-        // A new query starts on the connection that is selected in the explorer.
+        // Opened files (and a new query while a folder is selected) start on the connection last selected in the explorer.
         connections.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ConnectionsViewModel.Selected) && connections.Selected is ConnectionNodeViewModel { IsConnected: true } node)
