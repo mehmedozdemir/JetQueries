@@ -301,6 +301,9 @@
                     <TextBlock x:Name="ConnectionStateIcon" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center"
                                Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                     <TextBlock x:Name="ConnectionStatusInfo" Text="{Binding ConnectionStatusText}" Style="{StaticResource Text.ConnectionStatus}" />
+                    <Button x:Name="ReconnectButton" Content="{x:Static res:Strings.ConnectionReconnect}" Command="{Binding ReconnectCommand}" Height="20" Padding="8,0"
+                            FontSize="{DynamicResource FontSize.Small}" Margin="10,-2,0,-2" ToolTip="{x:Static res:Strings.ConnectionReconnectTip}"
+                            Visibility="{Binding IsConnectionLost, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </DockPanel>
         </Border>

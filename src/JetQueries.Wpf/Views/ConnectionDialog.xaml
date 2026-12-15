@@ -247,6 +247,7 @@
                             </TextBlock.Visibility>
                         </TextBlock>
                         <CheckBox Content="{x:Static res:Strings.FieldReadOnly}" IsChecked="{Binding IsReadOnly}" Margin="0,0,0,4" />
+                        <CheckBox x:Name="ManualCommitBox" Content="{x:Static res:Strings.FieldManualCommit}" IsChecked="{Binding ManualCommit}" Margin="0,0,0,4" />
                     </StackPanel>
 
                     <!-- SSH tunnel: through a bastion host (not for file databases) -->

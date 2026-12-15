@@ -169,6 +169,7 @@ public partial class ConnectionEditorViewModel : ObservableObject
         Name = existing?.Name ?? string.Empty;
         Folder = existing?.Folder ?? string.Empty;
         IsReadOnly = existing?.IsReadOnly ?? false;
+        ManualCommit = existing?.ManualCommit ?? false;
         UserName = existing?.UserName ?? string.Empty;
         SavePassword = existing?.SavePassword ?? true;
         Password = string.Empty;
@@ -361,6 +362,18 @@ public partial class ConnectionEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsReadOnly { get; set; }
 
+    /// <summary>Query tabs start in manual commit. A new connection marked production starts with it on.</summary>
+    [ObservableProperty]
+    public partial bool ManualCommit { get; set; }
+
+    partial void OnSelectedEnvironmentChanged(EnvironmentOption value)
+    {
+        if (_existing is null && value is not null)
+        {
+            ManualCommit = value.Value == ConnectionEnvironment.Production;
+        }
+    }
+
     [ObservableProperty]
     public partial string UserName { get; set; }
 
@@ -418,6 +431,7 @@ public partial class ConnectionEditorViewModel : ObservableObject
         Folder = string.Join('/', Folder.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
         Environment = SelectedEnvironment.Value,
         IsReadOnly = IsReadOnly,
+        ManualCommit = ManualCommit,
         UserName = NeedsCredential && UserName.Trim() is { Length: > 0 } user ? user : null,
         SavePassword = NeedsCredential && SavePassword,
         Ssh = UseSsh && CanUseSsh

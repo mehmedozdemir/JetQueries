@@ -957,3 +957,12 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Two open connections A and B: select B in the explorer, Ctrl+N (and the toolbar button): the tab is on B. Select a table of A: the new tab is on A, in the table's database.
 - [ ] Select a closed connection, press "Yeni sorgu": the tab opens at once, the connection connects and the tab takes it. With a password prompt cancelled the tab stays without a connection; it never lands on another one.
 - [ ] History: open a run of a closed connection: the tab has the text and no connection until that connection is opened.
+
+## Data loss and wrong server guards
+- [ ] Two connections, one production: a tab on the test connection, disconnect it: the tab has no connection and says it waits. Run is off. Connect again: the tab is back on it, in the same database.
+- [ ] Change a cell of an editable result, press F5: "Kaydet / Kaydetme / Vazgeç". Cancel keeps the change; the same question comes when closing the result, the tab and the application.
+- [ ] Manual commit, run an UPDATE, disconnect from the explorer: commit / rollback / cancel. Cancel keeps the connection and the transaction. The same when deleting the connection.
+- [ ] Production connection with a result on screen: run `DELETE FROM t` and answer No: the result is still there. On a read-only connection too.
+- [ ] New connection, environment "Üretim": "Elle commit" gets ticked. Its tabs start in "Elle commit". A connection saved earlier is unticked until you tick it.
+- [ ] Connect over VPN, drop the VPN, F5: the tab says the connection was lost and "Yeniden bağlan" is on the status bar (the driver may need its timeout first). VPN back, press it: connected, same database, nothing was run. SQL Server may recover an idle connection by itself without the message.
+- [ ] The same through an SSH tunnel.

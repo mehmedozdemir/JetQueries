@@ -224,7 +224,7 @@ public sealed class QueryDocumentTests
 
         await env.Manager.CloseAsync(logs.Id);
         Assert.Equal(["Cards"], second.Sessions.Select(static s => s.Name));
-        Assert.Equal("Cards", second.SelectedSession!.Name);
+        Assert.Null(second.SelectedSession);
 
         documents.CloseCommand.Execute(second);
         Assert.Same(first, documents.Selected);

@@ -35,6 +35,11 @@ public interface IDialogService
     /// <param name="documentName">The tab's name.</param>
     Task<SaveChangesChoice> AskSaveChangesAsync(string documentName);
 
+    /// <summary>Asks what to do with rows changed in a result's grid before the result goes away.</summary>
+    /// <param name="changes">How many changes there are.</param>
+    /// <param name="table">The table they belong to.</param>
+    Task<SaveChangesChoice> AskSaveRowsAsync(int changes, string table) => AskSaveChangesAsync(table);
+
     /// <summary>"Commit or roll back the open transaction of …?" (Cancel keeps it open and stops what asked).</summary>
     /// <param name="documentNames">The query tab, or several tabs, holding open transactions.</param>
     Task<TransactionChoice> AskOpenTransactionAsync(string documentNames);

@@ -413,6 +413,7 @@ public sealed partial class ImportConnectionsViewModel : ObservableObject
                 Environment = candidate.Environment,
                 UserName = candidate.UserName,
                 IsReadOnly = candidate.Environment == ConnectionEnvironment.Production,
+                ManualCommit = candidate.Environment == ConnectionEnvironment.Production,
             };
             await _jobs.Enqueue("Save connection", context => _store.SaveAsync(definition, context.CancellationToken), JobPriority.High).Completion;
         }

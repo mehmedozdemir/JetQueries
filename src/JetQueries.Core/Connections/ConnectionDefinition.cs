@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using JetQueries.Sdk;
 
 namespace JetQueries.Core.Connections;
@@ -28,6 +29,13 @@ public sealed record ConnectionDefinition
 
     /// <summary>Whether the application should refuse statements that change data on this connection.</summary>
     public bool IsReadOnly { get; init; }
+
+    /// <summary>
+    /// Whether query tabs on this connection start in manual commit: what changes data waits for Commit or Rollback.
+    /// Not written when off, so that files and sync hashes of connections saved before stay as they are.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ManualCommit { get; init; }
 
     /// <summary>User name, or <see langword="null"/> for integrated authentication. Not a secret.</summary>
     public string? UserName { get; init; }

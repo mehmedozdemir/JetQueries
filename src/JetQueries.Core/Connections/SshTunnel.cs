@@ -109,8 +109,11 @@ public sealed class SshTunnel : IAsyncDisposable
     private readonly SshClient _client;
     private readonly ForwardedPortLocal _forward;
 
-    private SshTunnel(SshClient client, ForwardedPortLocal forward, NetworkEndpoint local)
+    private readonly Func<CancellationToken, Task<SshTunnel>> _reopen;
+
+    private SshTunnel(SshClient client, ForwardedPortLocal forward, NetworkEndpoint local, Func<CancellationToken, Task<SshTunnel>> reopen)
     {
+        _reopen = reopen;
         _client = client;
         _forward = forward;
         Local = local;
@@ -118,6 +121,13 @@ public sealed class SshTunnel : IAsyncDisposable
 
     /// <summary>Where the driver connects: 127.0.0.1 and the port the tunnel listens on.</summary>
     public NetworkEndpoint Local { get; }
+
+    /// <summary>Whether the SSH connection is up; false once it dropped (noticed at the latest by the keep-alive).</summary>
+    public bool IsConnected => _client.IsConnected && _forward.IsStarted;
+
+    /// <summary>Opens the same tunnel again (a new local port), with the secret this one was opened with.</summary>
+    /// <param name="cancellationToken">Cancels connecting.</param>
+    internal Task<SshTunnel> ReopenAsync(CancellationToken cancellationToken) => _reopen(cancellationToken);
 
     /// <summary>The credential-store key of the tunnel's password or passphrase, derived from the connection's id.</summary>
     public static Guid SecretId(Guid connectionId)
@@ -152,7 +162,8 @@ public sealed class SshTunnel : IAsyncDisposable
             var forward = new ForwardedPortLocal("127.0.0.1", 0, target.Host, (uint)target.Port);
             client.AddForwardedPort(forward);
             forward.Start();
-            return new SshTunnel(client, forward, new NetworkEndpoint("127.0.0.1", (int)forward.BoundPort));
+            return new SshTunnel(client, forward, new NetworkEndpoint("127.0.0.1", (int)forward.BoundPort),
+                token => OpenAsync(settings, secret, target, knownHosts, token));
         }
         catch
         {

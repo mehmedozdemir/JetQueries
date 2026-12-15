@@ -327,8 +327,29 @@ public sealed class OracleProvider : IDatabaseProvider, IBulkInsertScripting, IR
 }
 
 internal sealed class OracleDatabaseConnection(OracleConnection connection, string? connectionString = null, string? sid = null, long? serial = null)
-    : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
+    : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation, IConnectionLossDetector
 {
+    // Session killed or timed out, server stopping, end-of-file on the channel, not connected, network errors.
+    private static readonly int[] LostCodes = [28, 1012, 1089, 1092, 2396, 2399, 3113, 3114, 3135, 12152, 12170, 12537, 12547, 12570, 12571, 12583];
+
+    public bool IsConnectionLost(Exception? exception)
+    {
+        if (connection.State is System.Data.ConnectionState.Closed or System.Data.ConnectionState.Broken)
+        {
+            return true;
+        }
+
+        for (var e = exception; e is not null; e = e.InnerException)
+        {
+            if (e is System.Net.Sockets.SocketException or System.IO.IOException || (e is OracleException oracle && LostCodes.Contains(oracle.Number)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
         OracleValidation.ValidateAsync(connection, sql, cancellationToken);
 

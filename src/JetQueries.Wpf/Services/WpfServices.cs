@@ -270,6 +270,13 @@ internal sealed class WpfDialogService(IServiceProvider services) : IDialogServi
         return Task.FromResult(dialog.Choice);
     }
 
+    public Task<SaveChangesChoice> AskSaveRowsAsync(int changes, string table)
+    {
+        var dialog = new SaveChangesDialog(changes, table) { Owner = Owner };
+        dialog.ShowDialog();
+        return Task.FromResult(dialog.Choice);
+    }
+
     public async Task<bool> ImportConnectionsAsync()
     {
         var extensions = services.GetRequiredService<IExtensionHost>();

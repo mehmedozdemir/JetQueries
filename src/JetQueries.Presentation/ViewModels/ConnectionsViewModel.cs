@@ -1270,6 +1270,11 @@ public partial class ConnectionsViewModel(
         }
 
         var ids = picked.Select(static c => c.Definition.Id).ToList();
+        if (!await MayCloseAsync(ids))
+        {
+            return;
+        }
+
         await jobs.Enqueue(
             "Delete connections",
             async context =>
@@ -1361,6 +1366,11 @@ public partial class ConnectionsViewModel(
         }
 
         var id = node.Definition.Id;
+        if (!await MayCloseAsync(id))
+        {
+            return;
+        }
+
         var job = jobs.Enqueue(
             "Delete connection",
             async context =>
@@ -1375,12 +1385,25 @@ public partial class ConnectionsViewModel(
         await LoadAsync();
     }
 
+    /// <summary>
+    /// Asked before connections are closed (disconnect, delete): false keeps them open. The shell asks about the
+    /// transactions open on them in the query tabs; without it they would be rolled back without a word.
+    /// </summary>
+    public Func<IReadOnlyCollection<Guid>, Task<bool>>? ClosingConnections { get; set; }
+
+    private Task<bool> MayCloseAsync(params IReadOnlyCollection<Guid> ids) => ClosingConnections?.Invoke(ids) ?? Task.FromResult(true);
+
     /// <summary>Connects the selected connection, or disconnects it when it is connected.</summary>
     [RelayCommand(CanExecute = nameof(HasConnectionSelected))]
     private Task ToggleConnectionAsync() => Selected is ConnectionNodeViewModel node ? ToggleAsync(node) : Task.CompletedTask;
 
     private async Task ToggleAsync(ConnectionNodeViewModel node)
     {
+        if (node.IsConnected && !await MayCloseAsync(node.Definition.Id))
+        {
+            return;
+        }
+
         node.IsBusy = true;
         node.Error = string.Empty;
         RefreshCommands();

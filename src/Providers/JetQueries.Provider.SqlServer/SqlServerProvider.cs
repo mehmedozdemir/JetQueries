@@ -250,8 +250,12 @@ public sealed class SqlServerProvider : IDatabaseProvider, IBulkInsertScripting,
     }
 }
 
-internal sealed class SqlServerConnection(SqlConnection connection) : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
+internal sealed class SqlServerConnection(SqlConnection connection) : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation, IConnectionLossDetector
 {
+    // Errors of class 20 and above end the session; SqlClient closes the connection on them.
+    public bool IsConnectionLost(Exception? exception) =>
+        connection.State is System.Data.ConnectionState.Closed or System.Data.ConnectionState.Broken || exception is SqlException { Class: >= 20 };
+
     public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
         SqlServerValidation.ValidateAsync(connection, sql, parameters, cancellationToken);
 
