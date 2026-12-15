@@ -61,6 +61,36 @@ public sealed class ConnectionManagerIntegrationTests(SqlServerFixture fixture) 
     }
 
     [Fact]
+    public async Task A_session_killed_while_it_runs_is_lost_and_an_ordinary_error_is_not()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+        await using var connection = await new SqlServerProvider().OpenConnectionAsync(fixture.Profile, fixture.Credential, Token);
+        await using var other = await new SqlServerProvider().OpenConnectionAsync(fixture.Profile, fixture.Credential, Token);
+        var detector = Assert.IsType<IConnectionLossDetector>(connection, exactMatch: false);
+
+        static async Task<object?> RunAsync(IDatabaseConnection on, string sql)
+        {
+            object? last = null;
+            await foreach (var item in on.Executor.ExecuteAsync(new QueryRequest(sql), Token))
+            {
+                last = item is RowBatch batch ? batch.Rows[0][0] : last;
+            }
+
+            return last;
+        }
+
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync(connection, "SELECT * FROM no_such_table"));
+        Assert.False(detector.IsConnectionLost(error));
+
+        var id = await RunAsync(connection, "SELECT CAST(@@SPID AS int)");
+        var slow = RunAsync(connection, "WAITFOR DELAY '00:00:20'; SELECT 1;");
+        await Task.Delay(500, Token);
+        await RunAsync(other, $"KILL {id}");
+        error = await Assert.ThrowsAnyAsync<Exception>(() => slow);
+        Assert.True(detector.IsConnectionLost(error), error.ToString());
+    }
+
+    [Fact]
     public async Task Metadata_is_read_on_its_own_connection_while_a_query_runs_and_is_cached()
     {
         Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);

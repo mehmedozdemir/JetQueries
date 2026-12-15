@@ -240,8 +240,11 @@ public sealed class PostgreSqlProvider : IDatabaseProvider, IBulkInsertScripting
 /// selector) opens a connection to the other database and replaces this one's.
 /// </summary>
 internal sealed class PostgreSqlDatabaseConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl,
-    IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
+    IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation, IConnectionLossDetector
 {
+    // Npgsql closes a connection whose network broke or whose session the server ended.
+    public bool IsConnectionLost(Exception? exception) => _connection.State is System.Data.ConnectionState.Closed or System.Data.ConnectionState.Broken;
+
     public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) =>
         PostgreSqlValidation.ValidateAsync(_connection, sql, parameters, cancellationToken);
 

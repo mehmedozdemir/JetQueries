@@ -963,6 +963,28 @@ public static class Strings
     public static string TransactionRolledBack => Get(nameof(TransactionRolledBack));
     public static string TransactionBlocksDatabase => Get(nameof(TransactionBlocksDatabase));
     public static string TransactionAskTitle => Get(nameof(TransactionAskTitle));
+    public static string FieldManualCommit => Get(nameof(FieldManualCommit));
+
+    public static string SaveRowsMessage => Get(nameof(SaveRowsMessage));
+
+    public static string EditOtherConnection => Get(nameof(EditOtherConnection));
+
+    public static string ConnectionClosedWaiting => Get(nameof(ConnectionClosedWaiting));
+
+    public static string ConnectionLost => Get(nameof(ConnectionLost));
+
+    public static string ConnectionLostTransaction => Get(nameof(ConnectionLostTransaction));
+
+    public static string ConnectionLostCommit => Get(nameof(ConnectionLostCommit));
+
+    public static string ConnectionLostWrite => Get(nameof(ConnectionLostWrite));
+
+    public static string ConnectionReconnect => Get(nameof(ConnectionReconnect));
+
+    public static string ConnectionReconnectTip => Get(nameof(ConnectionReconnectTip));
+
+    public static string ConnectionReconnected => Get(nameof(ConnectionReconnected));
+
     public static string TransactionAskMessage => Get(nameof(TransactionAskMessage));
     public static string NoStatementAtCaret => Get(nameof(NoStatementAtCaret));
     public static string EditorRunStatement => Get(nameof(EditorRunStatement));

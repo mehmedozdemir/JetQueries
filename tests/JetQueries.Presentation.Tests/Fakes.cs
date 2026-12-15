@@ -464,8 +464,13 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
         return Task.FromResult<IDatabaseConnection>(SupportsDatabaseContext ? new FakeContextConnection(this) : new FakeConnection(this));
     }
 
-    private sealed class FakeConnection(FakeProvider owner) : IDatabaseConnection, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
+    private sealed class FakeConnection(FakeProvider owner) : IDatabaseConnection, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation, IConnectionLossDetector
     {
+        private bool _lost;
+
+        // A network error ends this connection for good, as a driver's does.
+        public bool IsConnectionLost(Exception? exception) => _lost |= exception is System.IO.IOException;
+
         public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) => OwnerOf().ValidateOnServer(sql, parameters);
 
         public Task<DatabaseDetail> GetDatabaseDetailAsync(string database, CancellationToken cancellationToken) => Task.FromResult(FakeDatabaseDetail.Of(database));
@@ -522,8 +527,13 @@ internal sealed class FakeProvider : IDatabaseProvider, IConnectionSettingsProvi
     }
 
     /// <summary>A connection with a current database that starts at "Cards" and follows USE.</summary>
-    internal sealed class FakeContextConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation
+    internal sealed class FakeContextConnection : IDatabaseConnection, IDatabaseContext, ITransactionControl, IActivityMonitor, IPerformanceAdvisor, IServerDashboard, IHealthCheck, IDatabaseDetails, ISqlValidation, IConnectionLossDetector
     {
+        private bool _lost;
+
+        // A network error ends this connection for good, as a driver's does.
+        public bool IsConnectionLost(Exception? exception) => _lost |= exception is System.IO.IOException;
+
         public Task<SqlValidationResult> ValidateAsync(string sql, IReadOnlyList<QueryParameter> parameters, CancellationToken cancellationToken) => OwnerOf().ValidateOnServer(sql, parameters);
 
         public Task<DatabaseDetail> GetDatabaseDetailAsync(string database, CancellationToken cancellationToken) => Task.FromResult(FakeDatabaseDetail.Of(database));

@@ -640,6 +640,40 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture) : ICla
         Assert.Equal(2L, events.OfType<RowBatch>().Single().Rows[0][0]);
     }
 
+    [Fact]
+    public async Task A_session_the_server_ended_is_lost_and_the_next_channel_is_a_new_connection()
+    {
+        if (fixture.SkipReason is { } reason)
+        {
+            Assert.Skip(reason);
+        }
+
+        var definition = new ConnectionDefinition
+        {
+            Id = Guid.NewGuid(),
+            Name = "pg",
+            ProviderId = PostgreSqlProvider.ProviderId,
+            Settings = new Dictionary<string, string>(fixture.Profile.Settings),
+            UserName = fixture.Credential.UserName,
+        };
+        await using var manager = new ConnectionManager(new SingleProvider(new PostgreSqlProvider()), new SessionCredentialStore(), new NoProbe());
+        var session = (await manager.OpenAsync(definition, fixture.Credential.Password, Token)).Session!;
+        var channel = await session.OpenChannelAsync(Token);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => Collect(channel.ExecuteAsync(new QueryRequest("SELECT * FROM no_such_table"), Token)));
+        Assert.False(channel.IsLost(error));
+
+        var pid = (await Collect(channel.ExecuteAsync(new QueryRequest("SELECT pg_backend_pid()"), Token))).OfType<RowBatch>().Single().Rows[0][0];
+        await using var other = await OpenAsync();
+        await Collect(other.Executor.ExecuteAsync(new QueryRequest($"SELECT pg_terminate_backend({pid})"), Token));
+        error = await Assert.ThrowsAnyAsync<Exception>(() => Collect(channel.ExecuteAsync(new QueryRequest("SELECT 1"), Token)));
+        Assert.True(channel.IsLost(error));
+
+        await channel.DisposeAsync();
+        await using var next = await session.OpenChannelAsync(Token);
+        Assert.False(next.IsLost(null));
+        Assert.Equal(1, (await Collect(next.ExecuteAsync(new QueryRequest("SELECT 1"), Token))).OfType<RowBatch>().Single().Rows[0][0]);
+    }
+
     private const string Numbers = "SELECT v.n, v.n % 3 AS m FROM (VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9)) v(n)";
 
     [Theory]

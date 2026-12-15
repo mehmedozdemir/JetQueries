@@ -204,10 +204,63 @@ public sealed class ResultEditingTests
         Assert.True(condition());
     }
 
+    [Fact]
+    public async Task Changed_rows_are_asked_about_before_a_run_or_closing_drops_them()
+    {
+        await using var fixture = await SqliteFixture.CreateAsync();
+        var (query, result) = await fixture.RunAsync("SELECT id, card_no FROM cards ORDER BY id");
+        Assert.True(result.Editor!.SetText(0, 1, "Changed"));
+
+        // Cancel: neither a run nor closing the result drops them.
+        fixture.Dialogs.SaveChoice = SaveChangesChoice.Cancel;
+        await query.RunCommand.ExecuteAsync(null);
+        await query.CloseResultCommand.ExecuteAsync(result);
+        Assert.Same(result, query.Tabs[0]);
+        Assert.True(query.HasRowChanges);
+        Assert.Equal(2, fixture.Dialogs.Asked.Count(static a => a == "save-changes:cards"));
+
+        // Save: written, then run.
+        fixture.Dialogs.SaveChoice = SaveChangesChoice.Save;
+        await query.RunCommand.ExecuteAsync(null);
+        Assert.NotSame(result, query.Tabs[0]);
+        Assert.False(query.HasRowChanges);
+        Assert.Equal("Changed", (await fixture.ReadAsync("SELECT card_no FROM cards WHERE id = 1"))[0][0]);
+
+        // Discard: gone, the table as it was.
+        var second = Assert.IsType<QueryResultSet>(query.Tabs[0]);
+        await Until(() => second.Editor is not null);
+        Assert.True(second.Editor!.SetText(1, 1, "Dropped"));
+        fixture.Dialogs.SaveChoice = SaveChangesChoice.Discard;
+        await query.CloseResultCommand.ExecuteAsync(second);
+        Assert.DoesNotContain(second, query.Tabs);
+        Assert.Equal("Kart 2", (await fixture.ReadAsync("SELECT card_no FROM cards WHERE id = 2"))[0][0]);
+    }
+
+    [Fact]
+    public async Task Changed_rows_are_not_saved_while_their_connection_is_closed()
+    {
+        await using var fixture = await SqliteFixture.CreateAsync();
+        var (query, result) = await fixture.RunAsync("SELECT id, card_no FROM cards ORDER BY id");
+        Assert.True(result.Editor!.SetText(0, 1, "Changed"));
+        await fixture.Manager.CloseAsync(fixture.ConnectionId);
+        query.RefreshSessions();
+
+        fixture.Dialogs.SaveChoice = SaveChangesChoice.Save;
+        Assert.False(await query.ResolveRowChangesAsync());
+        Assert.True(query.HasRowChanges);
+        Assert.Equal("These rows were read from cards: choose that connection in the tab to save them.", query.Status);
+    }
+
     /// <summary>A SQLite file with a table of three cards, open in a query window.</summary>
     private sealed class SqliteFixture : IAsyncDisposable
     {
         private readonly TestEnvironment _env = new();
+
+        public FakeDialogs Dialogs => _env.Dialogs;
+
+        public ConnectionManager Manager => _manager;
+
+        public Guid ConnectionId => _definition.Id;
         private ConnectionManager _manager = null!;
         private ConnectionSession _session = null!;
         private ConnectionDefinition _definition = null!;

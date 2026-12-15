@@ -5,11 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Added
+- "Manual commit" setting of a connection: its query tabs start in manual commit, so a wrong UPDATE can still be rolled back. On by default for new connections marked production and for imported ones; connections saved before keep auto-commit until it is ticked.
+- A lost connection (VPN, network, a server restart, a killed session) is recognized on SQL Server, Oracle and PostgreSQL: the tab says so, says what happened to an open transaction or a running change, and offers Reconnect on the status bar. The next run reconnects too, in the same database; nothing is ever run again by itself. A dropped SSH tunnel is opened again. SDK (preview): `IConnectionLossDetector`.
+- Rows changed in a result and not saved are asked about (Save, Don't save, Cancel) before a run, closing the result or the tab, or leaving the application drops them. They are only saved on the connection they were read from.
+
 ### Changed
+- Disconnecting or deleting a connection asks whether to commit or roll back the transactions open on it; Cancel keeps it connected.
 - The explorer's menu starts with what is done most: Connect on a closed connection (then New query), New query on an open one; Refresh and Disconnect follow, and folder, edit and delete come after them. Items that cannot apply to the row are left out instead of greyed, and rows with nothing to do ("Loading…", an environment group) show no empty menu.
 - New query (toolbar, Ctrl+N, +) opens on the connection selected in the explorer, and on the database when something under one is selected (a table, a column, "Tables"). A closed connection is opened and the tab waits for it. With a folder or nothing selected, the connection selected last is used, as before.
 
 ### Fixed
+- A query tab whose connection was closed moved to the only other open connection, which could be production. It now waits for its own connection and takes it, with its database, when that is opened again.
+- Opening or closing another connection could reset a tab's connection, and with it an open transaction.
+- Answering No to the production question, or a refusal on a read-only connection, cleared the results already shown.
+- A connection used by a second tab after the first one closed was not rolled back when that second tab closed.
 - New query went to another connection when the selected one had been connected after it was selected, or when something under it was selected.
 - A past run opened from the history while its connection is closed went to another open connection; its tab now waits for its own connection.
 - The Turkish interface on a Windows set to an English region said "ÜRETIM" instead of "ÜRETİM": environment names, hover card kinds and help headings are upper-cased in the interface's language, not the region's.

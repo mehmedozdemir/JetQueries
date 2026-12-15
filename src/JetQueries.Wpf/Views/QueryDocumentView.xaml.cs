@@ -132,7 +132,7 @@ public partial class QueryDocumentView : UserControl
             case nameof(QueryDocumentViewModel.SavedText):
                 Editor.RefreshChanges();
                 break;
-            case nameof(QueryDocumentViewModel.IsRunning) or nameof(QueryDocumentViewModel.SelectedSession):
+            case nameof(QueryDocumentViewModel.IsRunning) or nameof(QueryDocumentViewModel.SelectedSession) or nameof(QueryDocumentViewModel.IsConnectionLost):
                 ShowConnectionState();
                 break;
             case nameof(QueryDocumentViewModel.HasPinnedStructures):
@@ -148,7 +148,7 @@ public partial class QueryDocumentView : UserControl
     {
         var viewModel = DataContext as QueryDocumentViewModel;
         var running = viewModel?.IsRunning == true;
-        ConnectionStateIcon.Text = running ? "" : viewModel?.SelectedSession is null ? "" : "";
+        ConnectionStateIcon.Text = running ? "" : viewModel?.SelectedSession is null || viewModel.IsConnectionLost ? "" : "";
         if (running)
         {
             _elapsedTimer.Start();

@@ -669,6 +669,12 @@ public partial class DocumentsViewModel : ObservableObject
             return;
         }
 
+        // Nor are rows changed in a result's grid.
+        if (!await document.ResolveRowChangesAsync())
+        {
+            return;
+        }
+
         // A changed text is not thrown away without asking (an empty new query has nothing to lose).
         if (document.IsDirty && (document.FilePath is not null || document.Text.Length > 0))
         {
@@ -717,6 +723,40 @@ public partial class DocumentsViewModel : ObservableObject
     {
         var open = Documents.Where(static d => d.HasOpenTransaction).ToList();
         return open.Count == 0 || await EndTransactionsAsync(open);
+    }
+
+    /// <summary>
+    /// Before connections close (disconnect, delete): the transactions open on them are asked about. False when the
+    /// user canceled or a commit failed; the connections then stay open.
+    /// </summary>
+    /// <param name="connectionIds">The connections about to close.</param>
+    public async Task<bool> ResolveOpenTransactionsAsync(IReadOnlyCollection<Guid> connectionIds)
+    {
+        var open = Documents.Where(d => d.HasOpenTransaction && d.SelectedSession is { } s && connectionIds.Contains(s.Session.Definition.Id)).ToList();
+        return open.Count == 0 || await EndTransactionsAsync(open);
+    }
+
+    /// <summary>
+    /// Before the application closes: open transactions, then rows changed in a result and not saved. False keeps it
+    /// open. (Transactions first: their locks could hold up saving the rows.)
+    /// </summary>
+    public async Task<bool> ResolveBeforeExitAsync()
+    {
+        if (!await ResolveOpenTransactionsAsync())
+        {
+            return false;
+        }
+
+        foreach (var document in Documents.Where(static d => d.HasRowChanges).ToList())
+        {
+            Selected = document;
+            if (!await document.ResolveRowChangesAsync())
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task<bool> EndTransactionsAsync(IReadOnlyList<QueryDocumentViewModel> documents)

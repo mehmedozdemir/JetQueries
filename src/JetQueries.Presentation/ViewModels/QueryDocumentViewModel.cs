@@ -1105,7 +1105,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     public partial IResultTab? SelectedTab { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CheckCommand), nameof(CancelCommand), nameof(RefreshCommand), nameof(CloseResultCommand), nameof(SaveChangesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReconnectCommand), nameof(RunCommand), nameof(RunInNewTabCommand), nameof(RunStatementCommand), nameof(CheckCommand), nameof(CancelCommand), nameof(RefreshCommand), nameof(CloseResultCommand), nameof(SaveChangesCommand))]
     [NotifyPropertyChangedFor(nameof(CanChangeSession), nameof(ConnectionStatusText), nameof(ElapsedText))]
     public partial bool IsRunning { get; set; }
 
@@ -1231,31 +1231,76 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     public void RefreshSessions()
     {
         var open = _manager.Sessions.OrderBy(static s => s.Definition.Name, StringComparer.CurrentCulture).ToList();
-        var selected = SelectedSession?.Session;
-        Sessions.Clear();
-        foreach (var session in open)
+        // The list is changed in place: emptying it would take the choice away from the view's box for a moment, and
+        // with it the tab's connection and whatever transaction is open on it.
+        for (var i = 0; i < open.Count; i++)
         {
-            Sessions.Add(new SessionOption(session));
+            if (!Sessions.Any(s => ReferenceEquals(s.Session, open[i])))
+            {
+                Sessions.Insert(Math.Min(i, Sessions.Count), new SessionOption(open[i]));
+            }
         }
 
-        if (selected is null && PendingConnectionId is { } pending)
+        if (SelectedSession is { } selected && !open.Contains(selected.Session))
         {
-            // A restored tab waits for its own connection.
-            SelectedSession = Sessions.FirstOrDefault(s => s.Session.Definition.Id == pending);
-            if (SelectedSession is not null)
+            // Its connection was closed: the tab waits for it and goes to no other one (SQL written for the test
+            // server must not end up on production).
+            var definition = selected.Session.Definition;
+            var database = SelectedDatabase ?? PendingDatabase;
+            SelectedSession = null;
+            PendingConnectionId = definition.Id;
+            PendingDatabase = database;
+            Status = Format(Strings.ConnectionClosedWaiting, definition.Name);
+        }
+
+        foreach (var closed in Sessions.Where(s => !open.Contains(s.Session)).ToList())
+        {
+            Sessions.Remove(closed);
+        }
+
+        if (SelectedSession is not null)
+        {
+            return;
+        }
+
+        if (PendingConnectionId is { } pending)
+        {
+            // A tab that waits for its own connection.
+            if (Sessions.FirstOrDefault(s => s.Session.Definition.Id == pending) is { } own)
             {
-                PendingConnectionId = null;
+                Status = string.Empty;
+                SelectedSession = own;
             }
 
             return;
         }
 
-        SelectedSession = Sessions.FirstOrDefault(s => ReferenceEquals(s.Session, selected)) ?? (Sessions.Count == 1 || selected is null ? Sessions.FirstOrDefault() : null);
+        SelectedSession = Sessions.FirstOrDefault();
     }
+
+    private Guid? _commitModeOf;
 
     partial void OnSelectedSessionChanged(SessionOption? value)
     {
         PinnedStructures.Clear();
+        if (value?.Session.Definition is { } definition)
+        {
+            // Another connection than the one waited for: its database means nothing here.
+            if (PendingConnectionId is { } pending && pending != definition.Id)
+            {
+                PendingDatabase = null;
+            }
+
+            PendingConnectionId = null;
+
+            // The connection says how its tabs start; back on the same one, the tab keeps its own choice.
+            if (_commitModeOf != definition.Id)
+            {
+                _commitModeOf = definition.Id;
+                AutoCommit = !definition.ManualCommit;
+            }
+        }
+
         _ = AttachChannelAsync(value?.Session);
     }
 
@@ -1311,6 +1356,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         {
             SupportsTransactions = false;
             HasOpenTransaction = false;
+            IsConnectionLost = false;
         });
         if (await EnsureChannelAsync().ConfigureAwait(false) is { } channel)
         {
@@ -1354,6 +1400,14 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                     .Completion.ConfigureAwait(false);
             }
 
+            _ui.Post(() =>
+            {
+                if (IsConnectionLost)
+                {
+                    IsConnectionLost = false;
+                    AddMessage(Strings.ConnectionReconnected, isError: false);
+                }
+            });
             return channel;
         }
         catch (OperationCanceledException)
@@ -1368,6 +1422,12 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             _channelOpening = null;
             _channelError = ex.Message;
             _ui.Post(() => Status = ex.Message);
+            if (_channel is { } opened)
+            {
+                // Open, but not in the database wanted: show the one it is in.
+                _ = RefreshDatabaseAsync(opened, withList: true);
+            }
+
             return null;
         }
     }
@@ -1470,7 +1530,15 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            _ui.Post(() => Status = ex.Message);
+            _ui.Post(() =>
+            {
+                // A connection closed meanwhile has its own message.
+                if (ReferenceEquals(channel, _channel))
+                {
+                    Status = ex.Message;
+                    NoteLoss(ex, channel, null);
+                }
+            });
         }
 
         await RefreshDatabaseAsync(channel, withList: false).ConfigureAwait(false);
@@ -1690,6 +1758,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             return false;
         }
 
+        var hadTransaction = HasOpenTransaction;
         IsRunning = true;
         try
         {
@@ -1707,6 +1776,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
         {
             AddMessage(ex.Message, isError: true);
             Status = ex.Message;
+            NoteLoss(ex, channel, !hadTransaction ? null : commit ? Strings.ConnectionLostCommit : Strings.ConnectionLostTransaction);
             return false;
         }
         finally
@@ -1714,6 +1784,56 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             IsRunning = false;
             await RefreshTransactionAsync();
         }
+    }
+
+    /// <summary>The tab's connection to the server dropped (network, VPN, a restart); the next run or Reconnect opens another.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ReconnectCommand))]
+    public partial bool IsConnectionLost { get; private set; }
+
+    private bool CanReconnect() => IsConnectionLost && !IsRunning && SelectedSession is not null;
+
+    /// <summary>Opens a new connection for the tab after its own was lost, in the database it was in. Nothing is run again.</summary>
+    [RelayCommand(CanExecute = nameof(CanReconnect))]
+    private async Task ReconnectAsync()
+    {
+        if (await EnsureChannelAsync() is { } channel)
+        {
+            Status = Strings.ConnectionReconnected;
+            await RefreshDatabaseAsync(channel, withList: true);
+        }
+    }
+
+    /// <summary>
+    /// When <paramref name="error"/> means that the connection is gone: lets go of it, so that the next run opens another
+    /// one instead of failing for ever, and says what that did to the user's work.
+    /// </summary>
+    private bool NoteLoss(Exception error, QueryChannel channel, string? consequence)
+    {
+        if (!channel.IsLost(error))
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(channel, _channel))
+        {
+            _channel = null;
+            _channelOpening = null;
+            PendingDatabase = SelectedDatabase ?? PendingDatabase;
+            HasOpenTransaction = false;
+            IsConnectionLost = true;
+            _ = _jobs.Enqueue("Close query connection", _ => channel.DisposeAsync().AsTask(), JobPriority.Low);
+        }
+
+        var lost = Format(Strings.ConnectionLost, channel.Session.Definition.Name);
+        AddMessage(lost, isError: true);
+        if (consequence is not null)
+        {
+            AddMessage(consequence, isError: true);
+        }
+
+        Status = lost;
+        return true;
     }
 
     /// <summary>Asks the server whether a transaction is open on the tab's connection.</summary>
@@ -1823,8 +1943,13 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Closes one result tab (the messages stay).</summary>
     [RelayCommand(CanExecute = nameof(CanCloseResult))]
-    private void CloseResult(IResultTab? tab)
+    private async Task CloseResultAsync(IResultTab? tab)
     {
+        if (tab is QueryResultSet changed && !await ResolveRowChangesAsync(changed))
+        {
+            return;
+        }
+
         var index = tab is QueryResultSet found ? Tabs.IndexOf(found) : -1;
         if (index < 0 || tab is not QueryResultSet set)
         {
@@ -1864,15 +1989,11 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             (sql, parameters) = prepared;
         }
 
-        await CloseCursorAsync();
-        if (!keepResults)
-        {
-            ClearResults();
-        }
         var risk = StatementGuard.Analyze(sql, session.Provider);
         if (session.Definition.IsReadOnly && risk.WritesData)
         {
             AddMessage(Strings.QueryBlockedReadOnly, isError: true);
+            SelectedTab = Messages;
             Status = Strings.QueryNotSent;
             return;
         }
@@ -1885,6 +2006,20 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                 Status = Strings.QueryNotSent;
                 return;
             }
+        }
+
+        // Only now, when the text really runs: a question answered with No leaves everything as it was.
+        // (The status is set before: when saving the rows fails, it says why.)
+        Status = Strings.QueryNotSent;
+        if (!keepResults && !await ResolveRowChangesAsync())
+        {
+            return;
+        }
+
+        await CloseCursorAsync();
+        if (!keepResults)
+        {
+            ClearResults();
         }
 
         IsRunning = true;
@@ -1923,6 +2058,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                 IsRunning = false;
                 AddMessage(ex.Message, isError: true);
                 Status = Strings.QueryNotSent;
+                NoteLoss(ex, channel, HasOpenTransaction ? Strings.ConnectionLostTransaction : null);
                 return;
             }
         }
@@ -2178,6 +2314,7 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             await DisposeCursorAsync(cursor);
             AddMessage(ex.Message, isError: true);
             Status = Format(Strings.QueryFailed, Elapsed(cursor.Watch));
+            NoteLoss(ex, channel, HasOpenTransaction ? Strings.ConnectionLostTransaction : null);
             return false;
         }
         finally
@@ -2486,6 +2623,14 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             Status = Format(Strings.QueryFailed, Elapsed(cursor.Watch));
             await RecordOnceAsync(cursor, QueryOutcome.Failed, ex.Message);
             await DisposeCursorAsync(cursor);
+            var writes = StatementGuard.Analyze(cursor.Request.Sql, cursor.Session.Provider).WritesData;
+            var consequence = HasOpenTransaction || (writes && !AutoCommit && SupportsTransactions) ? Strings.ConnectionLostTransaction
+                : writes ? Strings.ConnectionLostWrite
+                : null;
+            if (NoteLoss(ex, cursor.Channel, consequence))
+            {
+                return;
+            }
         }
         finally
         {
@@ -2670,7 +2815,10 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                 return;
             }
 
-            var editor = new ResultEditor(set, table, selected, targets, keys, session.Provider is IBulkInsertScripting);
+            var editor = new ResultEditor(set, table, selected, targets, keys, session.Provider is IBulkInsertScripting)
+            {
+                Connection = (session.Definition.Id, session.Definition.Name),
+            };
             editor.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultEditor.ChangeCount))
@@ -2701,16 +2849,71 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand(CanExecute = nameof(CanSaveChanges))]
     private async Task SaveChangesAsync(QueryResultSet? set)
     {
-        if (set?.Editor is not { HasChanges: true } editor || SelectedSession?.Session is not { } session)
+        if (set?.Editor is not { HasChanges: true } editor)
         {
             return;
+        }
+
+        var (count, table) = (editor.ChangeCount, editor.Table.Name);
+        if (!await SaveRowsAsync(editor))
+        {
+            return;
+        }
+
+        if (await RefetchAsync(set, Math.Max(Math.Max(1, FetchSize), set.RowCount)))
+        {
+            set.TotalRows = null;
+        }
+
+        Status = Format(Strings.EditSaved, count, table);
+    }
+
+    /// <summary>A result holds changed rows that are not saved.</summary>
+    public bool HasRowChanges => Tabs.OfType<QueryResultSet>().Any(static s => s.Editor is { HasChanges: true });
+
+    /// <summary>
+    /// Before results go away (a run, closing the result or the tab, leaving the application): asks about rows changed
+    /// in them and not saved. False when the user canceled or saving failed: the results then stay.
+    /// </summary>
+    /// <param name="only">The one result that goes; null for all of them.</param>
+    public async Task<bool> ResolveRowChangesAsync(QueryResultSet? only = null)
+    {
+        foreach (var set in Tabs.OfType<QueryResultSet>().Where(s => only is null || ReferenceEquals(s, only)).ToList())
+        {
+            if (set.Editor is not { HasChanges: true } editor)
+            {
+                continue;
+            }
+
+            SelectedTab = set;
+            switch (await _dialogs.AskSaveRowsAsync(editor.ChangeCount, editor.Table.Name))
+            {
+                case SaveChangesChoice.Cancel:
+                case SaveChangesChoice.Save when !await SaveRowsAsync(editor):
+                    return false;
+                default:
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Writes the changes to their table; false, with the reason shown, when nothing was saved.</summary>
+    private async Task<bool> SaveRowsAsync(ResultEditor editor)
+    {
+        if (SelectedSession?.Session is not { } session || session.Definition.Id != editor.Connection.Id)
+        {
+            // Never on another server than the rows came from, however alike its tables are.
+            Status = Format(Strings.EditOtherConnection, editor.Connection.Name);
+            return false;
         }
 
         var table = editor.Table.Name;
         if (session.Definition.Environment == ConnectionEnvironment.Production &&
             !await _dialogs.ConfirmAsync(Strings.EditConfirmTitle, Format(Strings.EditConfirmProduction, editor.ChangeCount, table, session.Definition.Name)))
         {
-            return;
+            return false;
         }
 
         // The open cursor of the result is closed first: it may hold a lock on the rows being written.
@@ -2726,11 +2929,12 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
                 JobPriority.High).Completion;
             editor.Clear();
             AddMessage(Format(Strings.EditSaved, saved, table), isError: false);
+            return true;
         }
         catch (OperationCanceledException)
         {
             Status = Strings.EditSaveFailed;
-            return;
+            return false;
         }
 #pragma warning disable CA1031 // The server's reason is shown; the changes stay to be fixed or undone.
         catch (Exception ex)
@@ -2739,19 +2943,12 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             AddMessage(ex.Message, isError: true);
             AddMessage(Strings.EditSaveFailed, isError: true);
             Status = Strings.EditSaveFailed;
-            return;
+            return false;
         }
         finally
         {
             IsRunning = false;
         }
-
-        if (await RefetchAsync(set, Math.Max(Math.Max(1, FetchSize), set.RowCount)))
-        {
-            set.TotalRows = null;
-        }
-
-        Status = Format(Strings.EditSaved, changes.Count, table);
     }
 
     private IReadOnlyList<QueryParameter> _lastParameters = [];

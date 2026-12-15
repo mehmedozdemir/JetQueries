@@ -1278,6 +1278,17 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="TransactionRolledBack" xml:space="preserve"><value>Transaction geri alındı.</value></data>
   <data name="TransactionBlocksDatabase" xml:space="preserve"><value>Veritabanını değiştirmeden önce açık transaction'ı commit edin ya da geri alın.</value></data>
   <data name="TransactionAskTitle" xml:space="preserve"><value>Açık transaction</value></data>
+  <data name="FieldManualCommit" xml:space="preserve"><value>Elle commit (sorgu sekmeleri değişiklikleri Commit'e kadar bekletir)</value></data>
+  <data name="SaveRowsMessage" xml:space="preserve"><value>{1} tablosunda kaydedilmemiş {0} satır değişikliği var. Tabloya kaydedilsin mi?</value></data>
+  <data name="EditOtherConnection" xml:space="preserve"><value>Bu satırlar {0} bağlantısından okundu: kaydetmek için sekmede o bağlantıyı seçin.</value></data>
+  <data name="ConnectionClosedWaiting" xml:space="preserve"><value>{0} bağlantısı kapalı; sekme onu bekliyor.</value></data>
+  <data name="ConnectionLost" xml:space="preserve"><value>{0} bağlantısı koptu.</value></data>
+  <data name="ConnectionLostTransaction" xml:space="preserve"><value>Açık transaction kayboldu: commit edilmemiş değişiklikleri sunucu geri alır.</value></data>
+  <data name="ConnectionLostCommit" xml:space="preserve"><value>Bağlantı commit sırasında koptu: değişikliklerin kalıcı olup olmadığını veritabanında kontrol edin.</value></data>
+  <data name="ConnectionLostWrite" xml:space="preserve"><value>Veri değiştirebilen bir deyim çalışırken koptu: yeniden çalıştırmadan önce etkisini veritabanında kontrol edin.</value></data>
+  <data name="ConnectionReconnect" xml:space="preserve"><value>Yeniden bağlan</value></data>
+  <data name="ConnectionReconnectTip" xml:space="preserve"><value>Bu sekme için yeni bir bağlantı aç (sonraki çalıştırma da açar)</value></data>
+  <data name="ConnectionReconnected" xml:space="preserve"><value>Yeniden bağlanıldı. Eski oturumun geçici tabloları ve SET ayarları artık yok.</value></data>
   <data name="TransactionAskMessage" xml:space="preserve"><value>{0} içinde commit edilmemiş değişiklikler var. Commit edilsin mi, geri mi alınsın?</value></data>
   <data name="NoStatementAtCaret" xml:space="preserve"><value>İmlecin olduğu yerde deyim yok.</value></data>
   <data name="EditorRunStatement" xml:space="preserve"><value>Deyimi çalıştır</value></data>

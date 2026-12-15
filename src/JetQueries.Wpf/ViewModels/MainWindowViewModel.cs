@@ -57,6 +57,9 @@ public partial class MainWindowViewModel : ObservableObject
         // "New query" of the toolbar (Ctrl+N) does the same for whatever is selected in the explorer.
         documents.OpenOnExplorerSelection = connections.OpenQueryOnSelection;
 
+        // Disconnecting asks about transactions still open on the connection.
+        connections.ClosingConnections = documents.ResolveOpenTransactionsAsync;
+
         // Details of an object: from the explorer (Details, F4) and from the editor (Ctrl+Click, F12).
         connections.DetailsRequested += (_, request) => ShowDetails(request);
         connections.KeyRequested += (_, key) => documents.OpenKey(key);

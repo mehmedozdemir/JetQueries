@@ -342,6 +342,9 @@ public sealed partial class ResultEditor : ObservableObject
     /// <summary>The database to save in; null for the connection's.</summary>
     public string? Database { get; }
 
+    /// <summary>The connection the rows were read on, the only one they are saved on: its id and name.</summary>
+    public (Guid Id, string Name) Connection { get; init; }
+
     /// <summary>Rows can be added.</summary>
     public bool CanInsert { get; }
 

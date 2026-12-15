@@ -61,8 +61,9 @@ public sealed class ConnectionSession : IAsyncDisposable
     private bool _disposed;
 
     // What further connections are opened with: the definition's settings, or the SSH tunnel's local end.
-    private readonly ConnectionProfile _profile;
-    private readonly SshTunnel? _tunnel;
+    private ConnectionProfile _profile;
+    private SshTunnel? _tunnel;
+    private readonly SemaphoreSlim _tunnelGate = new(1, 1);
 
     internal ConnectionSession(
         ConnectionDefinition definition, IDatabaseProvider provider, IDatabaseConnection connection, ConnectionCredential? credential,
@@ -145,14 +146,15 @@ public sealed class ConnectionSession : IAsyncDisposable
         lock (_channelsLock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_mainLeased)
+            if (!_mainLeased && !_main.IsLost(null))
             {
                 _mainLeased = true;
+                _main.Lease();
                 return _main;
             }
         }
 
-        var connection = await Provider.OpenConnectionAsync(_profile, _credential, cancellationToken).ConfigureAwait(false);
+        var connection = await Provider.OpenConnectionAsync(await ProfileAsync(cancellationToken).ConfigureAwait(false), _credential, cancellationToken).ConfigureAwait(false);
         var channel = new QueryChannel(this, connection, isMain: false);
         bool disposed;
         lock (_channelsLock)
@@ -171,6 +173,39 @@ public sealed class ConnectionSession : IAsyncDisposable
         }
 
         return channel;
+    }
+
+    /// <summary>What to connect with; a tunnel that has dropped (network, VPN) is opened again first, on a new local port.</summary>
+    private async Task<ConnectionProfile> ProfileAsync(CancellationToken cancellationToken)
+    {
+        if (_tunnel is null or { IsConnected: true })
+        {
+            return _profile;
+        }
+
+        await _tunnelGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_tunnel is { IsConnected: false } dropped)
+            {
+                var tunnel = await dropped.ReopenAsync(cancellationToken).ConfigureAwait(false);
+                if (_disposed || (Provider as IConnectionSettingsProvider)?.WithEndpoint(Definition.Settings, tunnel.Local) is not { } through)
+                {
+                    await tunnel.DisposeAsync().ConfigureAwait(false);
+                    throw new ObjectDisposedException(nameof(ConnectionSession));
+                }
+
+                _profile = _profile with { Settings = through };
+                _tunnel = tunnel;
+                await dropped.DisposeAsync().ConfigureAwait(false);
+            }
+
+            return _profile;
+        }
+        finally
+        {
+            _tunnelGate.Release();
+        }
     }
 
     internal void Release(QueryChannel channel)
@@ -302,7 +337,7 @@ public sealed class ConnectionSession : IAsyncDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (!_databaseMetadata.TryGetValue(other, out var connection))
             {
-                connection = await Provider.OpenConnectionAsync(_profile, _credential, cancellationToken).ConfigureAwait(false);
+                connection = await Provider.OpenConnectionAsync(await ProfileAsync(cancellationToken).ConfigureAwait(false), _credential, cancellationToken).ConfigureAwait(false);
                 try
                 {
                     await ((IDatabaseContext)connection).ChangeAsync(other, cancellationToken).ConfigureAwait(false);
@@ -368,7 +403,7 @@ public sealed class ConnectionSession : IAsyncDisposable
     private async Task<IDatabaseConnection> MetadataConnectionAsync(CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return _metadataConnection ??= await Provider.OpenConnectionAsync(_profile, _credential, cancellationToken).ConfigureAwait(false);
+        return _metadataConnection ??= await Provider.OpenConnectionAsync(await ProfileAsync(cancellationToken).ConfigureAwait(false), _credential, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Closes every driver connection of the session: query channels, metadata, main.</summary>
@@ -458,6 +493,16 @@ public sealed class QueryChannel : IAsyncDisposable
 
     /// <summary>One database in depth (the database detail screen), when the provider can tell; else null.</summary>
     public IDatabaseDetails? DatabaseDetails => _connection as IDatabaseDetails;
+
+    /// <summary>
+    /// Whether the channel's connection to the server is gone, going by what its last call failed with: give the
+    /// channel back and open another one.
+    /// </summary>
+    /// <param name="error">The failure; null to judge by the connection alone.</param>
+    public bool IsLost(Exception? error) => _connection is IConnectionLossDetector detector && detector.IsConnectionLost(error);
+
+    // The session's main channel is given to one window after another.
+    internal void Lease() => Volatile.Write(ref _released, 0);
 
     /// <summary>What the current database is called for this provider; null when it cannot be switched.</summary>
     public DatabaseContextKind? ContextKind => (_connection as IDatabaseContext)?.Kind;
@@ -633,7 +678,7 @@ public sealed class QueryChannel : IAsyncDisposable
             return;
         }
 
-        if (_isMain && _connection is ITransactionControl control && !Session.IsDisposed)
+        if (_isMain && _connection is ITransactionControl control && !Session.IsDisposed && !IsLost(null))
         {
             try
             {

@@ -123,6 +123,26 @@ public sealed class OracleIntegrationTests(OracleFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_killed_session_is_lost_and_an_ordinary_error_is_not()
+    {
+        await using var connection = await OpenAsync();
+        var detector = Assert.IsType<IConnectionLossDetector>(connection, exactMatch: false);
+        var error = await Assert.ThrowsAsync<OracleException>(
+            () => ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("SELECT * FROM table_that_does_not_exist"), Token)));
+        Assert.False(detector.IsConnectionLost(error));
+
+        var sid = (await ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("SELECT SYS_CONTEXT('USERENV', 'SID') FROM dual"), Token)))
+            .OfType<RowBatch>().Single().Rows[0][0];
+        await using var system = await new OracleProvider().OpenConnectionAsync(fixture.Profile, fixture.SystemCredential, Token);
+        var serial = (await ToListAsync(system.Executor.ExecuteAsync(new QueryRequest($"SELECT TO_CHAR(serial#) FROM v$session WHERE sid = {sid}"), Token)))
+            .OfType<RowBatch>().Single().Rows[0][0];
+        await ToListAsync(system.Executor.ExecuteAsync(new QueryRequest($"ALTER SYSTEM KILL SESSION '{sid},{serial}' IMMEDIATE"), Token));
+
+        error = await Assert.ThrowsAsync<OracleException>(() => ToListAsync(connection.Executor.ExecuteAsync(new QueryRequest("SELECT 1 FROM dual"), Token)));
+        Assert.True(detector.IsConnectionLost(error), error.Number + ": " + error.Message);
+    }
+
+    [Fact]
     public async Task Cancel_interrupts_a_statement_that_is_waiting()
     {
         await using var connection = await OpenAsync();

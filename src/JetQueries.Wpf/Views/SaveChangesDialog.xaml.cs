@@ -15,6 +15,11 @@ public partial class SaveChangesDialog : Window
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
     }
 
+    /// <summary>"… unsaved row changes in …": asked before a result with changed rows goes away.</summary>
+    public SaveChangesDialog(int changes, string table)
+        : this(table) =>
+        Message.Text = string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.SaveRowsMessage), changes, table);
+
     /// <summary>The answer; Cancel unless a button said otherwise.</summary>
     public SaveChangesChoice Choice { get; private set; } = SaveChangesChoice.Cancel;
 
