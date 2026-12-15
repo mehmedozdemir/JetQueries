@@ -17,6 +17,9 @@ public abstract partial class ExplorerNodeViewModel(string name) : ObservableObj
 {
     public string Name { get; } = name;
 
+    /// <summary>A query tab can be opened from the node ("New query"): a connection, a database, or something in one.</summary>
+    public virtual bool CanQuery => false;
+
     /// <summary>A table or view: its data can be selected and scripted (INSERT, UPDATE, DELETE).</summary>
     public virtual bool HasData => false;
 
@@ -163,6 +166,13 @@ public sealed partial class ConnectionNodeViewModel(ConnectionDefinition definit
     protected override Task<IReadOnlyList<ExplorerNodeViewModel>> LoadChildrenAsync(bool refresh) =>
         _context is null ? Task.FromResult<IReadOnlyList<ExplorerNodeViewModel>>([]) : ExplorerTree.LoadRootAsync(_context, refresh);
 
+    /// <inheritdoc />
+    /// <remarks>Also while closed: the tab opens and the connection with it.</remarks>
+    public override bool CanQuery => true;
+
+    /// <summary>Closed: the menu starts with Connect.</summary>
+    public bool CanConnect => !IsConnected;
+
     public bool IsReadOnly => Definition.IsReadOnly;
 
     public bool IsDevelopment => Definition.Environment == ConnectionEnvironment.Development;
@@ -172,7 +182,7 @@ public sealed partial class ConnectionNodeViewModel(ConnectionDefinition definit
     public bool IsProduction => Definition.Environment == ConnectionEnvironment.Production;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanMonitor), nameof(CanAnalyze), nameof(CanDashboard), nameof(CanHealthCheck), nameof(HasDbaTools))]
+    [NotifyPropertyChangedFor(nameof(CanMonitor), nameof(CanAnalyze), nameof(CanDashboard), nameof(CanHealthCheck), nameof(HasDbaTools), nameof(CanConnect), nameof(CanLoad))]
     public partial bool IsConnected { get; set; }
 
     /// <summary>Open, on a provider with a health check: it can be run.</summary>
@@ -615,29 +625,87 @@ public partial class ConnectionsViewModel(
         return node.IsVisible;
     }
 
-    private static bool CanOpenQuery(ExplorerNodeViewModel? node) => node switch
-    {
-        ConnectionNodeViewModel connection => connection.IsConnected,
-        DatabaseObjectNodeViewModel or CategoryNodeViewModel => true,
-        _ => false,
-    };
+    private static bool CanOpenQuery(ExplorerNodeViewModel? node) => node?.CanQuery == true;
 
-    /// <summary>"New query" on a node: a connected connection, or a database, schema or object under one.</summary>
+    /// <summary>"New query" on a node: a connection (opened first when it is closed), or a database, schema or object under one.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenQuery))]
     private void NewQuery(ExplorerNodeViewModel? node)
     {
-        var request = node switch
+        if (node is not null && RequestFor(node) is { } request)
         {
-            ConnectionNodeViewModel { IsConnected: true } connection => new NewQueryRequest(connection.Definition.Id, null),
-            DatabaseObjectNodeViewModel item => new NewQueryRequest(item.Session.Definition.Id, DatabaseOf(item.Session, item.Target)),
-            CategoryNodeViewModel { Parent: { } parent } category => new NewQueryRequest(category.Session.Definition.Id, DatabaseOf(category.Session, parent)),
-            CategoryNodeViewModel category => new NewQueryRequest(category.Session.Definition.Id, null),
-            _ => null,
-        };
-        if (request is not null)
-        {
-            NewQueryRequested?.Invoke(this, request);
+            OpenQuery(request);
         }
+        else
+        {
+            // A column, "Programmability"…: the connection and database it is under (a right-click selects it first).
+            OpenQueryOnSelection();
+        }
+    }
+
+    /// <summary>
+    /// "New query" of the toolbar and Ctrl+N: a tab on the connection (and database) of the selected node, whatever
+    /// is selected under it. A closed connection is opened; the tab waits for it.
+    /// </summary>
+    /// <returns>False when no connection is selected (nothing, or a folder): the caller chooses.</returns>
+    public bool OpenQueryOnSelection()
+    {
+        if (Selected is not { } selected || PathTo(Roots, selected) is not { } path)
+        {
+            return false;
+        }
+
+        // The nearest node that knows its connection: a column's table, a pinned group's connection.
+        path.Reverse();
+        if (path.Select(RequestFor).FirstOrDefault(static r => r is not null) is not { } request)
+        {
+            return false;
+        }
+
+        OpenQuery(request);
+        return true;
+    }
+
+    private void OpenQuery(NewQueryRequest request)
+    {
+        // The tab first: it waits for its connection, and the user can type meanwhile.
+        NewQueryRequested?.Invoke(this, request);
+        if (Connections(Roots).FirstOrDefault(c => c.Definition.Id == request.ConnectionId) is { IsConnected: false, IsBusy: false } closed)
+        {
+            _ = ToggleAsync(closed);
+        }
+
+        static IEnumerable<ConnectionNodeViewModel> Connections(IEnumerable<ExplorerNodeViewModel> nodes) =>
+            nodes.SelectMany(static n => n is ConnectionNodeViewModel connection ? [connection]
+                : n is FolderNodeViewModel or GroupNodeViewModel ? Connections(n.Children) : []);
+    }
+
+    private static NewQueryRequest? RequestFor(ExplorerNodeViewModel node) => node switch
+    {
+        ConnectionNodeViewModel connection => new NewQueryRequest(connection.Definition.Id, null),
+        DatabaseObjectNodeViewModel item => new NewQueryRequest(item.Session.Definition.Id, DatabaseOf(item.Session, item.Target)),
+        CategoryNodeViewModel { Parent: { } parent } category => new NewQueryRequest(category.Session.Definition.Id, DatabaseOf(category.Session, parent)),
+        CategoryNodeViewModel category => new NewQueryRequest(category.Session.Definition.Id, null),
+        _ => null,
+    };
+
+    /// <summary>The nodes from a root down to <paramref name="target"/>; null when it is not in the tree (any more).</summary>
+    private static List<ExplorerNodeViewModel>? PathTo(IEnumerable<ExplorerNodeViewModel> nodes, ExplorerNodeViewModel target)
+    {
+        foreach (var node in nodes)
+        {
+            if (ReferenceEquals(node, target))
+            {
+                return [node];
+            }
+
+            if (PathTo(node.Children, target) is { } below)
+            {
+                below.Insert(0, node);
+                return below;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Opens a tab with the first rows of a table or view and runs it (SSMS's "Select Top 1000 Rows").</summary>
@@ -1309,13 +1377,10 @@ public partial class ConnectionsViewModel(
 
     /// <summary>Connects the selected connection, or disconnects it when it is connected.</summary>
     [RelayCommand(CanExecute = nameof(HasConnectionSelected))]
-    private async Task ToggleConnectionAsync()
-    {
-        if (Selected is not ConnectionNodeViewModel node)
-        {
-            return;
-        }
+    private Task ToggleConnectionAsync() => Selected is ConnectionNodeViewModel node ? ToggleAsync(node) : Task.CompletedTask;
 
+    private async Task ToggleAsync(ConnectionNodeViewModel node)
+    {
         node.IsBusy = true;
         node.Error = string.Empty;
         RefreshCommands();

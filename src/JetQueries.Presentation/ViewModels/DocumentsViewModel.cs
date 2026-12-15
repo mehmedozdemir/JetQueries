@@ -490,8 +490,18 @@ public partial class DocumentsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Opens a new query on what the explorer has selected; false when no connection is selected there.</summary>
+    public Func<bool>? OpenOnExplorerSelection { get; set; }
+
+    /// <summary>New query (toolbar, Ctrl+N, +): on the explorer's selected connection, else on the last one used there.</summary>
     [RelayCommand]
-    private void NewQuery() => OpenEmpty(PreferredConnectionId, null);
+    private void NewQuery()
+    {
+        if (OpenOnExplorerSelection?.Invoke() != true)
+        {
+            OpenEmpty(PreferredConnectionId, null);
+        }
+    }
 
     /// <summary>Opens what the explorer asked for: an empty query, or a script (run at once for Select first rows).</summary>
     public async Task OpenAsync(NewQueryRequest request)

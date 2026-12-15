@@ -246,16 +246,13 @@ public partial class HistoryViewModel : ObservableObject
 
     private bool HasSelection() => Selected is not null;
 
-    /// <summary>Opens the selected run's text in a new query tab, on its connection if that is open.</summary>
+    /// <summary>Opens the selected run's text in a new query tab on its connection; while that is closed the tab waits for it.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void OpenSelected()
     {
         if (Selected is { } selected)
         {
-            _documents.NewQueryCommand.Execute(null);
-            var document = _documents.Selected!;
-            document.Text = selected.Entry.Sql;
-            document.SelectSession(selected.Entry.ConnectionId);
+            _documents.OpenEmpty(selected.Entry.ConnectionId, null).Text = selected.Entry.Sql;
         }
     }
 

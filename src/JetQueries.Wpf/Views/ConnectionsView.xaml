@@ -144,6 +144,7 @@
                         <!-- The tree's view model, for the context menu (which is not in the visual tree). -->
                         <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}" />
                         <EventSetter Event="PreviewMouseRightButtonDown" Handler="OnItemRightButtonDown" />
+                        <EventSetter Event="ContextMenuOpening" Handler="OnItemMenuOpening" />
                         <!-- The menu's data context is the explorer (Tag); the node is its Selected (a right-click selects first).
                              Submenus inherit it, which RelativeSource bindings across popups would not reliably do. -->
                         <Setter Property="ContextMenu">
@@ -157,6 +158,41 @@
                                     <MenuItem Header="{x:Static res:Strings.PickedDelete}" c:Ui.Icon="{x:Static c:Icons.Delete}" Command="{Binding DeletePickedCommand}"
                                               Visibility="{Binding HasSeveralPicked, Converter={StaticResource BoolToVisibility}}" />
                                     <Separator Visibility="{Binding HasSeveralPicked, Converter={StaticResource BoolToVisibility}}" />
+                                    <!-- Key-value databases: open a key, filter a database's keys -->
+                                    <MenuItem Header="{x:Static res:Strings.KeyOpen}" c:Ui.Icon="&#xE8A7;" InputGestureText="Enter" Command="{Binding OpenKeyCommand}" CommandParameter="{Binding Selected}"
+                                              Visibility="{Binding Selected, Converter={x:Static v:NodeTypeToVisibilityConverter.Instance}, ConverterParameter=Key}" />
+                                    <MenuItem Header="{x:Static res:Strings.KeyFilter}" c:Ui.Icon="&#xE71C;" Command="{Binding FilterKeysCommand}" CommandParameter="{Binding Selected}"
+                                              Visibility="{Binding Selected, Converter={x:Static v:NodeTypeToVisibilityConverter.Instance}, ConverterParameter=KeySpace}" />
+                                    <!-- What is done most comes first: Connect on a closed connection, New query on an open one -->
+                                    <MenuItem x:Name="ConnectMenuItem" Header="{x:Static res:Strings.ConnectionConnect}" c:Ui.Icon="{x:Static c:Icons.Plug}" Command="{Binding ToggleConnectionCommand}"
+                                              Visibility="{Binding Selected.CanConnect, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <MenuItem x:Name="NewQueryMenuItem" Header="{x:Static res:Strings.QueryNew}" c:Ui.Icon="{x:Static c:Icons.Add}"
+                                              Command="{Binding NewQueryCommand}" CommandParameter="{Binding Selected}"
+                                              Visibility="{Binding Selected.CanQuery, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <!-- DBA: the server at a glance, its sessions and blocking, its queries and indexes -->
+                                    <MenuItem x:Name="DbaMenuItem" Header="{x:Static res:Strings.MenuDba}" c:Ui.Icon="&#xE9D9;"
+                                              Visibility="{Binding Selected.HasDbaTools, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                                        <MenuItem x:Name="DashboardMenuItem" Header="{x:Static res:Strings.DashOpen}" c:Ui.Icon="&#xE9D2;"
+                                                  Command="{Binding OpenDashboardCommand}" CommandParameter="{Binding Selected}"
+                                                  Visibility="{Binding Selected.CanDashboard, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                        <MenuItem x:Name="ActivityMenuItem" Header="{x:Static res:Strings.ActivityOpen}" c:Ui.Icon="&#xE9D9;"
+                                                  Command="{Binding OpenActivityCommand}" CommandParameter="{Binding Selected}"
+                                                  Visibility="{Binding Selected.CanMonitor, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                        <MenuItem x:Name="PerformanceMenuItem" Header="{x:Static res:Strings.PerfOpen}" c:Ui.Icon="&#xE9F9;"
+                                                  Command="{Binding OpenPerformanceCommand}" CommandParameter="{Binding Selected}"
+                                                  Visibility="{Binding Selected.CanAnalyze, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                        <MenuItem x:Name="DatabaseDetailMenuItem" Header="{x:Static res:Strings.DbDetailOpen}" c:Ui.Icon="{x:Static c:Icons.Database}"
+                                                  Command="{Binding OpenDatabaseDetailCommand}" CommandParameter="{Binding Selected}"
+                                                  Visibility="{Binding Selected.CanDetail, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                        <MenuItem x:Name="HealthMenuItem" Header="{x:Static res:Strings.HealthOpen}" c:Ui.Icon="&#xE95E;"
+                                                  Command="{Binding OpenHealthCommand}" CommandParameter="{Binding Selected}"
+                                                  Visibility="{Binding Selected.CanHealthCheck, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    </MenuItem>
+                                    <MenuItem Header="{x:Static res:Strings.ExplorerRefresh}" c:Ui.Icon="{x:Static c:Icons.Refresh}" Command="{Binding ReloadSelectedCommand}"
+                                              Visibility="{Binding Selected.CanLoad, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <MenuItem x:Name="DisconnectMenuItem" Header="{x:Static res:Strings.ConnectionDisconnect}" Command="{Binding ToggleConnectionCommand}"
+                                              Visibility="{Binding Selected.IsConnected, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                    <Separator Visibility="{Binding Selected, Converter={x:Static v:IsConnectionToVisibilityConverter.Instance}}" />
                                     <!-- Folders: a subfolder, rename, delete (what is inside moves up) -->
                                     <MenuItem Header="{x:Static res:Strings.FolderNew}" c:Ui.Icon="&#xE8F4;" Command="{Binding NewFolderCommand}" CommandParameter="{Binding Selected}"
                                               Visibility="{Binding Selected, Converter={x:Static v:IsFolderOrConnectionToVisibilityConverter.Instance}}" />
@@ -188,35 +224,6 @@
                                               Command="{Binding EditCommand}" Visibility="{Binding Selected, Converter={x:Static v:IsConnectionToVisibilityConverter.Instance}}" />
                                     <MenuItem Header="{x:Static res:Strings.ConnectionDeleteLong}" c:Ui.Icon="{x:Static c:Icons.Delete}" InputGestureText="Del"
                                               Command="{Binding DeleteCommand}" Visibility="{Binding Selected, Converter={x:Static v:IsConnectionToVisibilityConverter.Instance}}" />
-                                    <Separator Visibility="{Binding Selected, Converter={x:Static v:IsFolderOrConnectionToVisibilityConverter.Instance}}" />
-                                    <!-- Key-value databases: open a key, filter a database's keys -->
-                                    <MenuItem Header="{x:Static res:Strings.KeyOpen}" c:Ui.Icon="&#xE8A7;" InputGestureText="Enter" Command="{Binding OpenKeyCommand}" CommandParameter="{Binding Selected}"
-                                              Visibility="{Binding Selected, Converter={x:Static v:NodeTypeToVisibilityConverter.Instance}, ConverterParameter=Key}" />
-                                    <MenuItem Header="{x:Static res:Strings.KeyFilter}" c:Ui.Icon="&#xE71C;" Command="{Binding FilterKeysCommand}" CommandParameter="{Binding Selected}"
-                                              Visibility="{Binding Selected, Converter={x:Static v:NodeTypeToVisibilityConverter.Instance}, ConverterParameter=KeySpace}" />
-                                    <MenuItem Header="{x:Static res:Strings.QueryNew}" c:Ui.Icon="{x:Static c:Icons.Add}"
-                                              Command="{Binding NewQueryCommand}" CommandParameter="{Binding Selected}" />
-                                    <!-- DBA: the server at a glance, its sessions and blocking, its queries and indexes -->
-                                    <MenuItem x:Name="DbaMenuItem" Header="{x:Static res:Strings.MenuDba}" c:Ui.Icon="&#xE9D9;"
-                                              Visibility="{Binding Selected.HasDbaTools, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                                        <MenuItem x:Name="DashboardMenuItem" Header="{x:Static res:Strings.DashOpen}" c:Ui.Icon="&#xE9D2;"
-                                                  Command="{Binding OpenDashboardCommand}" CommandParameter="{Binding Selected}"
-                                                  Visibility="{Binding Selected.CanDashboard, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                        <MenuItem x:Name="ActivityMenuItem" Header="{x:Static res:Strings.ActivityOpen}" c:Ui.Icon="&#xE9D9;"
-                                                  Command="{Binding OpenActivityCommand}" CommandParameter="{Binding Selected}"
-                                                  Visibility="{Binding Selected.CanMonitor, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                        <MenuItem x:Name="PerformanceMenuItem" Header="{x:Static res:Strings.PerfOpen}" c:Ui.Icon="&#xE9F9;"
-                                                  Command="{Binding OpenPerformanceCommand}" CommandParameter="{Binding Selected}"
-                                                  Visibility="{Binding Selected.CanAnalyze, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                        <MenuItem x:Name="DatabaseDetailMenuItem" Header="{x:Static res:Strings.DbDetailOpen}" c:Ui.Icon="{x:Static c:Icons.Database}"
-                                                  Command="{Binding OpenDatabaseDetailCommand}" CommandParameter="{Binding Selected}"
-                                                  Visibility="{Binding Selected.CanDetail, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                        <MenuItem x:Name="HealthMenuItem" Header="{x:Static res:Strings.HealthOpen}" c:Ui.Icon="&#xE95E;"
-                                                  Command="{Binding OpenHealthCommand}" CommandParameter="{Binding Selected}"
-                                                  Visibility="{Binding Selected.CanHealthCheck, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-                                    </MenuItem>
-                                    <MenuItem Header="{Binding ToggleConnectionText}" c:Ui.Icon="{x:Static c:Icons.Plug}" Command="{Binding ToggleConnectionCommand}" />
-                                    <MenuItem Header="{x:Static res:Strings.ExplorerRefresh}" c:Ui.Icon="{x:Static c:Icons.Refresh}" Command="{Binding ReloadSelectedCommand}" />
                                     <!-- Tables and views: their data; anything with a definition: details and scripts -->
                                     <Separator Visibility="{Binding Selected.HasDefinition, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
                                     <MenuItem Header="{x:Static res:Strings.ExplorerSelectRows}" c:Ui.Icon="{x:Static c:Icons.Table}"

@@ -5,7 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- The explorer's menu starts with what is done most: Connect on a closed connection (then New query), New query on an open one; Refresh and Disconnect follow, and folder, edit and delete come after them. Items that cannot apply to the row are left out instead of greyed, and rows with nothing to do ("Loading…", an environment group) show no empty menu.
+- New query (toolbar, Ctrl+N, +) opens on the connection selected in the explorer, and on the database when something under one is selected (a table, a column, "Tables"). A closed connection is opened and the tab waits for it. With a folder or nothing selected, the connection selected last is used, as before.
+
 ### Fixed
+- New query went to another connection when the selected one had been connected after it was selected, or when something under it was selected.
+- A past run opened from the history while its connection is closed went to another open connection; its tab now waits for its own connection.
 - The Turkish interface on a Windows set to an English region said "ÜRETIM" instead of "ÜRETİM": environment names, hover card kinds and help headings are upper-cased in the interface's language, not the region's.
 
 ## [0.1.0] - 2026-12-14

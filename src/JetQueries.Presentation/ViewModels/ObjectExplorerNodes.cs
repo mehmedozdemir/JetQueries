@@ -26,6 +26,9 @@ public sealed class MessageNodeViewModel(string text, bool isError = false) : Ex
 /// <summary>A column of a table or view.</summary>
 public sealed class ColumnNodeViewModel(ColumnInfo column) : ExplorerNodeViewModel(column.Name)
 {
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     public string DataType { get; } = column.DataType;
 
     public bool IsPrimaryKey { get; } = column.IsPrimaryKey;
@@ -153,6 +156,9 @@ public sealed class DatabaseObjectNodeViewModel(ExplorerContext context, Databas
 
     public override bool HasDbaTools => CanAnalyze || CanDetail;
 
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     public DatabaseObject Target { get; } = databaseObject;
 
     /// <inheritdoc />
@@ -198,6 +204,9 @@ public sealed class DatabaseObjectNodeViewModel(ExplorerContext context, Databas
 /// <summary>The objects pinned on a connection, at the top of it (read from the settings, not the catalog).</summary>
 public sealed class FavoritesNodeViewModel(ExplorerContext context) : LazyNodeViewModel(Strings.ExplorerFavorites, expandable: true)
 {
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     /// <summary>Reads the pinned objects again (after one was added or removed).</summary>
     public Task ReloadAsync() => LoadAsync(refresh: true);
 
@@ -209,6 +218,9 @@ public sealed class FavoritesNodeViewModel(ExplorerContext context) : LazyNodeVi
 /// <summary>"Programmability" (as in SSMS): procedures, functions, packages, sequences and types, closed at first.</summary>
 public sealed class ProgrammabilityNodeViewModel : ExplorerNodeViewModel
 {
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     public ProgrammabilityNodeViewModel(IEnumerable<ExplorerNodeViewModel> children)
         : base(Strings.CategoryProgrammability)
     {
@@ -223,6 +235,9 @@ public sealed class ProgrammabilityNodeViewModel : ExplorerNodeViewModel
 /// <summary>"System databases": the server's own databases, kept apart from the user's (closed at first).</summary>
 public sealed class SystemGroupNodeViewModel : ExplorerNodeViewModel
 {
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     public SystemGroupNodeViewModel()
         : base(Strings.ExplorerSystemDatabases)
     {
@@ -234,6 +249,9 @@ public sealed class SystemGroupNodeViewModel : ExplorerNodeViewModel
 public sealed class CategoryNodeViewModel(ExplorerContext context, string title, DatabaseObject? parent, DatabaseObjectKinds kind)
     : LazyNodeViewModel(title, expandable: true)
 {
+    /// <inheritdoc />
+    public override bool CanQuery => true;
+
     public DatabaseObjectKinds Kind { get; } = kind;
 
     /// <summary>The database or schema the group is under; null at the top of a connection.</summary>
