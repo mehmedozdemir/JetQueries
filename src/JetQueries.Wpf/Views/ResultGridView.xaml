@@ -37,33 +37,34 @@
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="6,3">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <Button x:Name="RefreshButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="{x:Static c:Icons.Refresh}"
+                    <!-- Icons only; each says what it does in its tooltip -->
+                    <Button x:Name="RefreshButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="{x:Static c:Icons.Refresh}"
                             Command="{Binding DataContext.RefreshCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}" CommandParameter="{Binding}"
                             ToolTip="{x:Static res:Strings.RefreshResultTip}" />
                     <Border Style="{StaticResource Separator.Vertical}" Height="16" Margin="4,0" />
-                    <TextBlock Text="{x:Static res:Strings.ResultPageSize}" Style="{StaticResource Text.Status}" Margin="2,0,6,0" />
                     <TextBox x:Name="FetchSizeBox" Width="56" Height="24" Padding="6,0" VerticalAlignment="Center" VerticalContentAlignment="Center"
                              HorizontalContentAlignment="Right" FontSize="{DynamicResource FontSize.Small}"
                              Text="{Binding DataContext.FetchSize, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}, UpdateSourceTrigger=LostFocus}"
+                             AutomationProperties.Name="{x:Static res:Strings.ResultPageSize}"
                              ToolTip="{x:Static res:Strings.FetchSizeTip}" KeyDown="OnFetchSizeKeyDown" />
-                    <Button Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE74B;" Content="{x:Static res:Strings.FetchNextShort}" Margin="4,0,0,0"
+                    <Button x:Name="FetchNextButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE74B;" Margin="4,0,0,0"
                             Command="{Binding DataContext.FetchNextPageCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}"
                             CommandParameter="{Binding}" ToolTip="{x:Static res:Strings.FetchNextPageTip}" />
-                    <Button Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE896;" Content="{x:Static res:Strings.FetchAllShort}"
+                    <Button x:Name="FetchAllButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE896;"
                             Command="{Binding DataContext.FetchAllCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}"
                             CommandParameter="{Binding}" ToolTip="{x:Static res:Strings.FetchAllTip}" />
                     <Border Style="{StaticResource Separator.Vertical}" Height="16" Margin="4,0" />
-                    <Button Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE8EF;" Content="{x:Static res:Strings.CountShort}"
+                    <Button x:Name="CountButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE8EF;"
                             Command="{Binding DataContext.CountRowsCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}"
                             CommandParameter="{Binding}" ToolTip="{x:Static res:Strings.CountRowsTip}" />
                     <Border Style="{StaticResource Badge}" Margin="4,0,4,0" ToolTip="{x:Static res:Strings.CountRowsTip}">
                         <TextBlock Text="{Binding RowsText}" FontSize="{DynamicResource FontSize.Small}" Foreground="{DynamicResource Brush.TextSecondary}" />
                     </Border>
                     <Border Style="{StaticResource Separator.Vertical}" Height="16" Margin="4,0" />
-                    <Button x:Name="ExportButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xEDE1;" Content="{x:Static res:Strings.ExportMenu}"
+                    <Button x:Name="ExportButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xEDE1;"
                             Command="{Binding DataContext.ExportCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}"
-                            CommandParameter="{Binding}" Margin="0,0,6,0" />
-                    <ToggleButton x:Name="ValuePanelToggle" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE7B3;" Content="{x:Static res:Strings.ValueShort}"
+                            CommandParameter="{Binding}" ToolTip="{x:Static res:Strings.GridExportTip}" />
+                    <ToggleButton x:Name="ValuePanelToggle" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE7B3;"
                                   ToolTip="{x:Static res:Strings.ValuePanelTip}" Click="OnValuePanelToggle" Margin="0,0,6,0" />
                     <ProgressBar IsIndeterminate="{Binding IsCounting}" Width="40" VerticalAlignment="Center" Margin="0,0,8,0"
                                  Visibility="{Binding IsCounting, Converter={StaticResource BoolToVisibility}}" />
@@ -72,19 +73,19 @@
                     <StackPanel x:Name="EditBar" Orientation="Horizontal" ToolTip="{x:Static res:Strings.EditEditable}"
                                 Visibility="{Binding Editor, Converter={x:Static v:NotNullToVisibilityConverter.Instance}}">
                         <Border Style="{StaticResource Separator.Vertical}" Height="16" Margin="0,0,4,0" />
-                        <Button x:Name="AddRowButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE710;" Content="{x:Static res:Strings.EditAddRow}"
-                                Click="OnAddRow" IsEnabled="{Binding Editor.CanInsert}" ToolTip="Alt+Insert" />
-                        <Button x:Name="DeleteRowButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE74D;" Content="{x:Static res:Strings.EditDeleteRow}"
+                        <Button x:Name="AddRowButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE710;"
+                                Click="OnAddRow" IsEnabled="{Binding Editor.CanInsert}" ToolTip="{x:Static res:Strings.EditAddRowTip}" />
+                        <Button x:Name="DeleteRowButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE74D;"
                                 Click="OnDeleteRows" ToolTip="{x:Static res:Strings.EditDeleteRowTip}" />
-                        <Button x:Name="SaveChangesButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE74E;" Margin="2,0,0,0"
+                        <!-- Save: the number of changes beside the icon, in the warning colour of the changed cells -->
+                        <Button x:Name="SaveChangesButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE74E;" Margin="2,0,0,0" Padding="5,0"
                                 Command="{Binding DataContext.SaveChangesCommand, RelativeSource={RelativeSource AncestorType=v:QueryDocumentView}}"
-                                CommandParameter="{Binding}" ToolTip="{x:Static res:Strings.EditSaveTip}">
-                            <TextBlock>
-                                <Run Text="{x:Static res:Strings.EditSave}" /><Run Text="{Binding Editor.ChangeCount, StringFormat=' ({0})', Mode=OneWay}" />
-                            </TextBlock>
+                                CommandParameter="{Binding}" ToolTipService.ShowOnDisabled="True"
+                                ToolTip="{Binding Editor.ChangeCount, Converter={x:Static v:FormatConverter.Instance}, ConverterParameter={x:Static res:Strings.EditSaveCountTip}}">
+                            <TextBlock Text="{Binding Editor.ChangeCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning}" />
                         </Button>
-                        <Button x:Name="RevertButton" Style="{StaticResource Btn.Footer}" c:Ui.Icon="&#xE7A7;" Content="{x:Static res:Strings.EditRevert}"
-                                Command="{Binding Editor.RevertCommand}" Margin="0,0,6,0" />
+                        <Button x:Name="RevertButton" Style="{StaticResource Btn.FooterIcon}" c:Ui.Icon="&#xE7A7;"
+                                Command="{Binding Editor.RevertCommand}" ToolTip="{x:Static res:Strings.EditRevertTip}" Margin="0,0,6,0" />
                         <TextBlock Text="{Binding Editor.Error}" Style="{StaticResource Text.Status}" Foreground="{DynamicResource Brush.Danger}"
                                    MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip="{Binding Editor.Error}" Margin="0,0,8,0" />
                     </StackPanel>

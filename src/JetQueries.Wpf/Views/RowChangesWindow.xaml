@@ -1,0 +1,35 @@
+<Window x:Class="JetQueries.Wpf.Views.RowChangesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:UiKit.Controls;assembly=UiKit.Wpf"
+        xmlns:res="clr-namespace:JetQueries.Presentation.Resources;assembly=JetQueries.Presentation"
+        xmlns:e="clr-namespace:JetQueries.Wpf.Editor"
+        Title="{x:Static res:Strings.RowChangesTitle}" Width="760" Height="480" MinWidth="520" MinHeight="300"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Style="{StaticResource Window.App}">
+    <!-- What saving a result's rows runs, with the values in it: read it, copy it, then save or go back -->
+    <DockPanel Margin="20,16,20,18">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button x:Name="CopyButton" DockPanel.Dock="Left" Style="{StaticResource Btn.Toolbar}" c:Ui.Icon="&#xE8C8;"
+                    Content="{x:Static res:Strings.EditorCopy}" Click="OnCopy" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="SaveButton" Style="{StaticResource Btn.Primary}" Content="{x:Static res:Strings.ButtonSave}" IsDefault="True" MinWidth="88"
+                        Margin="0,0,8,0" Click="OnSave" />
+                <Button Content="{x:Static res:Strings.ButtonCancel}" IsCancel="True" MinWidth="88" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- A production connection says so above the script -->
+        <Border x:Name="ProductionBanner" DockPanel.Dock="Top" Background="{DynamicResource Brush.Chip}" BorderBrush="{DynamicResource Brush.Danger}"
+                BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,10" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource Text.Icon}" Foreground="{DynamicResource Brush.Danger}" Margin="0,0,8,0" />
+                <TextBlock Text="{x:Static res:Strings.RowChangesProduction}" Foreground="{DynamicResource Brush.Danger}" FontWeight="SemiBold" />
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="Message" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10" />
+        <Border Style="{StaticResource Card.Surface}">
+            <e:SqlEditor x:Name="ScriptView" IsReadOnly="True" Margin="2,4,2,2" />
+        </Border>
+    </DockPanel>
+</Window>

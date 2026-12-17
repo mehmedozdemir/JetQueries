@@ -966,3 +966,16 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] New connection, environment "Üretim": "Elle commit" gets ticked. Its tabs start in "Elle commit". A connection saved earlier is unticked until you tick it.
 - [ ] Connect over VPN, drop the VPN, F5: the tab says the connection was lost and "Yeniden bağlan" is on the status bar (the driver may need its timeout first). VPN back, press it: connected, same database, nothing was run. SQL Server may recover an idle connection by itself without the message.
 - [ ] The same through an SSH tunnel.
+
+## Grid editing and find / replace
+- [ ] Editable result (one table with a key): select a block of cells in a column (or several columns), right-click > "NULL yap": every selected cell is NULL, not only the first. A row marked for deletion is left alone.
+- [ ] Select cells of a date column and a text column, right-click > "Şimdiki tarih ve saat": the date cells get today's date and time, the text cells "yyyy-MM-dd HH:mm:ss"; a number column is left alone (greyed when only numbers are selected).
+- [ ] Changed cells are orange with an orange bar on their left, in both themes; Undo changes removes the colour.
+- [ ] The footer under the grid has icons only; hovering each says what it does (refresh, next page, all rows, count, export, value panel, add row, delete, save, undo). The save icon shows the number of changes in orange.
+- [ ] Save (or Ctrl+S in the grid): a window shows the UPDATE / INSERT / DELETE script with the values; Kopyala copies it; Vazgeç keeps the changes and nothing is written; Kaydet writes. On a production connection the window has the red "Bu bir production bağlantısı." line (no second question).
+- [ ] Copy the script and run it on a test table of SQL Server, Oracle and PostgreSQL: dates, texts with quotes and NULLs are accepted.
+- [ ] SQL editor, Ctrl+F: the bar opens top right with the selected word; matches are tinted, "1 / 3" counts them; Enter / Shift+Enter and F3 / Shift+F3 move; Esc closes and the caret is back in the text.
+- [ ] Aa (match case), ab (whole word) and .* (regular expression; Alt+C / Alt+W / Alt+R). A bad expression shows "Geçersiz ifade" with a red frame.
+- [ ] Ctrl+H: replace row. Enter replaces the selected match and goes to the next; "Tümünü değiştir" (Ctrl+Alt+Enter) replaces all; one Ctrl+Z puts them all back. With .*, `(\w+)_old` → `$1_new` works.
+- [ ] F5 while the find box has the caret still runs; Esc there only closes the bar (a running query is not cancelled).
+- [ ] A Turkish Windows: searching "id" finds "ID" and "Id".

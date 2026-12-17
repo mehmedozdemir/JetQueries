@@ -62,6 +62,8 @@
                             <MenuItem x:Name="CopyItem" Header="{x:Static res:Strings.EditorCopy}" c:Ui.Icon="&#xE8C8;" InputGestureText="Ctrl+C" Click="OnMenuEdit" Tag="Copy" />
                             <MenuItem Header="{x:Static res:Strings.EditorPaste}" c:Ui.Icon="&#xE77F;" InputGestureText="Ctrl+V" Click="OnMenuEdit" Tag="Paste" />
                             <MenuItem Header="{x:Static res:Strings.EditorSelectAll}" InputGestureText="Ctrl+A" Click="OnMenuEdit" Tag="SelectAll" />
+                            <MenuItem Header="{x:Static res:Strings.EditorFind}" c:Ui.Icon="{x:Static c:Icons.Search}" InputGestureText="Ctrl+F" Click="OnMenuEdit" Tag="Find" />
+                            <MenuItem Header="{x:Static res:Strings.EditorReplace}" c:Ui.Icon="&#xE8AB;" InputGestureText="Ctrl+H" Click="OnMenuEdit" Tag="Replace" />
                             <Separator />
                             <MenuItem x:Name="SnippetItem" Header="{x:Static res:Strings.EditorInsertSnippet}" c:Ui.Icon="{x:Static c:Icons.Code}" />
                             <MenuItem Header="{x:Static res:Strings.EditorFormat}" c:Ui.Icon="&#xE8E4;" InputGestureText="Ctrl+Shift+F" Click="OnMenuEdit" Tag="Format" />

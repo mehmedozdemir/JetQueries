@@ -137,6 +137,7 @@ public interface IGridDataSource
 - Seçenekler: `NullText="NULL"` (veritabanı aracı için önerilir, soluk renkte), `ShowFilterButtons`, `ShowRowNumbers`, `RowHeight`, `VisibleColumns`.
 - Görsel kurallar: zebra satırlar, satır hover, yarı saydam seçim, odaklıyken 2px vurgulu yuvarlak geçerli hücre, başlıkta tür etiketi (`Aa`, `#`, `1.2`, takvim, onay), sayılar sağa yaslı, `true` yeşil / `false` soluk, kırpılan metinde 650 ms sonra tam metin ipucu.
 - Etkileşim: başlık tık = sırala (Shift = ekle), huni = filtre paneli, kenar sürükle = genişlik, kenara çift tık = sığdır, satır numarası = satır seçimi, sol üst köşe = tümünü seç, sağ tık menüleri, Ctrl+C / Ctrl+Shift+C / Ctrl+A, ok/PgUp/PgDn/Home/End (+Shift).
+- Düzenleme (`IEditableGridDataSource`): değişmiş ve kaydedilmemiş hücre `Warning` renginin %25'i ile boyanır ve sol kenarında 3px `Warning` çubuğu olur (`ModifiedBrush`); eklenen satır `AccentSoft` zeminli, silinecek satır soluk ve üstü çizili.
 - Metinler `GridStrings` üzerinden yerelleştirilebilir.
 - Büyük sonuçlarda `GetText` için kaynakta veriyi sütun dizilerinde tutun; sayfalı yüklemede henüz gelmemiş satırlar için boş metin döndürüp veri gelince `InvalidateVisual()` çağırın.
 

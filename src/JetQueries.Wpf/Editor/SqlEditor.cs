@@ -160,6 +160,7 @@ public partial class SqlEditor : UserControl
         };
         SetUpAssist();
         SetUpChanges();
+        SetUpFind();
     }
 
     /// <summary>
@@ -664,6 +665,12 @@ public partial class SqlEditor : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Keys typed in the find bar are the bar's.
+        if (FindBar is { } bar && e.OriginalSource is DependencyObject source && bar.IsAncestorOf(source))
+        {
+            return;
+        }
+
         if (e.Key is not (Key.LeftCtrl or Key.RightCtrl))
         {
             CloseHover();

@@ -197,6 +197,17 @@ internal sealed class FakeDialogs : IDialogService
 
     public SaveChangesChoice SaveChoice { get; set; } = SaveChangesChoice.Cancel;
 
+    /// <summary>The scripts shown before saving rows, and the answer given.</summary>
+    public List<RowChangesReview> Reviews { get; } = [];
+
+    public bool ReviewAnswer { get; set; } = true;
+
+    public Task<bool> ReviewRowChangesAsync(RowChangesReview review)
+    {
+        Reviews.Add(review);
+        return Task.FromResult(ReviewAnswer);
+    }
+
     public Task<string?> PickFileToOpenAsync()
     {
         Asked.Add("open");

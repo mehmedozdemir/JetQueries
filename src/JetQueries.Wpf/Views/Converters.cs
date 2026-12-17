@@ -164,6 +164,17 @@ public sealed class NotConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
 }
 
+/// <summary>The value put into the composite format given as the parameter ("Save {0} changes").</summary>
+public sealed class FormatConverter : IValueConverter
+{
+    public static readonly FormatConverter Instance = new();
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        parameter is string format ? string.Format(CultureInfo.CurrentCulture, format, value) : value;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 /// <summary>Visible away from 100 % zoom.</summary>
 public sealed class ZoomBadgeVisibilityConverter : IValueConverter
 {

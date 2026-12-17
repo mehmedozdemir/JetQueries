@@ -1606,4 +1606,32 @@ Their stored passwords are removed too.</value></data>
   <data name="Scheme_Light_Studio" xml:space="preserve"><value>Studio (as SSMS)</value></data>
   <data name="TitleSearch" xml:space="preserve"><value>Search (Ctrl+Shift+P)</value></data>
   <data name="TitleSearchTip" xml:space="preserve"><value>Search commands, menus and settings</value></data>
+  <data name="EditSetNow" xml:space="preserve"><value>Set to current date and time</value></data>
+  <data name="EditSetNowTip" xml:space="preserve"><value>The computer's date and time, in the column's type (date, time or text)</value></data>
+  <data name="EditAddRowTip" xml:space="preserve"><value>Add row (Alt+Insert)</value></data>
+  <data name="EditRevertTip" xml:space="preserve"><value>Undo the changes not saved</value></data>
+  <data name="EditSaveCountTip" xml:space="preserve"><value>Save {0} changes to the table (Ctrl+S in the grid); the script is shown first</value></data>
+  <data name="RowChangesTitle" xml:space="preserve"><value>Save changes</value></data>
+  <data name="RowChangesMessage" xml:space="preserve"><value>{0} changes will be written to {1} on {2}. These statements run in one transaction:</value></data>
+  <data name="RowChangesProduction" xml:space="preserve"><value>This is a production connection.</value></data>
+  <data name="RowChangesCopied" xml:space="preserve"><value>Copied</value></data>
+  <data name="FindPlaceholder" xml:space="preserve"><value>Find</value></data>
+  <data name="ReplacePlaceholder" xml:space="preserve"><value>Replace with</value></data>
+  <data name="FindMatchCase" xml:space="preserve"><value>Match case (Alt+C)</value></data>
+  <data name="FindWholeWord" xml:space="preserve"><value>Whole word (Alt+W)</value></data>
+  <data name="FindRegex" xml:space="preserve"><value>Regular expression (Alt+R)</value></data>
+  <data name="FindPrevious" xml:space="preserve"><value>Previous match (Shift+Enter, Shift+F3)</value></data>
+  <data name="FindNext" xml:space="preserve"><value>Next match (Enter, F3)</value></data>
+  <data name="FindClose" xml:space="preserve"><value>Close (Esc)</value></data>
+  <data name="FindToggleReplace" xml:space="preserve"><value>Replace (Ctrl+H)</value></data>
+  <data name="FindReplaceOne" xml:space="preserve"><value>Replace (Enter)</value></data>
+  <data name="FindReplaceAll" xml:space="preserve"><value>Replace all (Ctrl+Alt+Enter)</value></data>
+  <data name="FindNoResults" xml:space="preserve"><value>No results</value></data>
+  <data name="FindPosition" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="FindCount" xml:space="preserve"><value>{0} results</value></data>
+  <data name="FindBadPattern" xml:space="preserve"><value>Invalid expression</value></data>
+  <data name="FindReplaced" xml:space="preserve"><value>{0} replaced</value></data>
+  <data name="EditorFind" xml:space="preserve"><value>Find…</value></data>
+  <data name="EditorReplace" xml:space="preserve"><value>Replace…</value></data>
+  <data name="ShortcutFindNext" xml:space="preserve"><value>Next / previous match</value></data>
 </root>

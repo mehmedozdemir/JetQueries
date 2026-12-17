@@ -124,6 +124,7 @@ public sealed partial class VirtualGrid : FrameworkElement
         SetResourceReference(AccentSoftBrushProperty, "Brush.AccentSoft");
         SetResourceReference(HoverBrushProperty, "Brush.Hover");
         SetResourceReference(TrueBrushProperty, "Brush.TrueValue");
+        SetResourceReference(ModifiedBrushProperty, "Brush.Warning");
     }
 
     #region Events
@@ -258,6 +259,9 @@ public sealed partial class VirtualGrid : FrameworkElement
     public static readonly DependencyProperty AccentSoftBrushProperty = BrushProperty(nameof(AccentSoftBrush));
     public static readonly DependencyProperty HoverBrushProperty = BrushProperty(nameof(HoverBrush));
     public static readonly DependencyProperty TrueBrushProperty = BrushProperty(nameof(TrueBrush));
+    /// <summary>Cells changed and not saved: a tint of this colour and a bar on their left edge (Brush.Warning).</summary>
+    public static readonly DependencyProperty ModifiedBrushProperty = DependencyProperty.Register(nameof(ModifiedBrush), typeof(Brush), typeof(VirtualGrid),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, static (d, _) => ((VirtualGrid)d)._modifiedTint = null));
 
     public Brush SurfaceBrush { get => (Brush)GetValue(SurfaceBrushProperty); set => SetValue(SurfaceBrushProperty, value); }
     public Brush AltRowBrush { get => (Brush)GetValue(AltRowBrushProperty); set => SetValue(AltRowBrushProperty, value); }
@@ -272,6 +276,29 @@ public sealed partial class VirtualGrid : FrameworkElement
     public Brush AccentSoftBrush { get => (Brush)GetValue(AccentSoftBrushProperty); set => SetValue(AccentSoftBrushProperty, value); }
     public Brush HoverBrush { get => (Brush)GetValue(HoverBrushProperty); set => SetValue(HoverBrushProperty, value); }
     public Brush TrueBrush { get => (Brush)GetValue(TrueBrushProperty); set => SetValue(TrueBrushProperty, value); }
+    public Brush? ModifiedBrush { get => (Brush?)GetValue(ModifiedBrushProperty); set => SetValue(ModifiedBrushProperty, value); }
+
+    private Brush? _modifiedTint;
+
+    // The modified colour at a quarter of its strength, made once per colour.
+    private Brush ModifiedTint()
+    {
+        if (_modifiedTint is null)
+        {
+            if (ModifiedBrush is SolidColorBrush { Color: var color })
+            {
+                var tint = new SolidColorBrush(Color.FromArgb(0x40, color.R, color.G, color.B));
+                tint.Freeze();
+                _modifiedTint = tint;
+            }
+            else
+            {
+                _modifiedTint = AccentSoftBrush;
+            }
+        }
+
+        return _modifiedTint;
+    }
 
     #endregion
 
@@ -689,7 +716,11 @@ public sealed partial class VirtualGrid : FrameworkElement
                 int r = _firstRow + i;
                 double baseline = HeaderHeight + i * rowHeight + textOffsetY;
                 if (editable is not null && editable.IsModified(r, column))
-                    dc.DrawRectangle(AccentSoftBrush, null, new Rect(x, HeaderHeight + i * rowHeight, w, rowHeight));
+                {
+                    double top = HeaderHeight + i * rowHeight;
+                    dc.DrawRectangle(ModifiedTint(), null, new Rect(x, top, w, rowHeight));
+                    dc.DrawRectangle(ModifiedBrush ?? AccentBrush, null, new Rect(x, top, 3, rowHeight));
+                }
                 if (_source.IsNull(r, column))
                 {
                     if (nullText.Length > 0)

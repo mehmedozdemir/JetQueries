@@ -19,7 +19,7 @@ public sealed class PostgreSqlExtension : IExtension
 }
 
 /// <summary>Database provider for PostgreSQL, on the Npgsql driver.</summary>
-public sealed class PostgreSqlProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
+public sealed class PostgreSqlProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, ISqlLiteralScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
     IConnectionStringImport, IProviderAppearance, IObjectScripting
 {
     /// <summary>The provider identifier stored in connection profiles.</summary>
@@ -159,6 +159,10 @@ public sealed class PostgreSqlProvider : IDatabaseProvider, IBulkInsertScripting
         ArgumentNullException.ThrowIfNull(table);
         return Providers.Metadata.RowEdit.Update(PostgreSqlNames.Quote, '@', RowEditTable(table), columns, keyColumns);
     }
+
+    /// <inheritdoc />
+    public string Literal(object? value) => Providers.Metadata.SqlLiterals.Write(
+        value, Providers.Metadata.SqlLiterals.Quote, Providers.Metadata.SqlLiterals.Quote, static b => b ? "TRUE" : "FALSE", static b => "'\\x" + Convert.ToHexString(b) + "'");
 
     /// <inheritdoc />
     public string ScriptDelete(DatabaseObjectName table, IReadOnlyList<string> keyColumns)

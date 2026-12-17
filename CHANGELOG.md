@@ -6,16 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Find and replace in the SQL editor: Ctrl+F, Ctrl+H, F3 / Shift+F3, with match case, whole word and regular expressions (with $1 groups in the replacement). Every match is tinted and counted ("2 / 5"); replace all is one undo. Case is compared culture-invariantly, so "id" finds ID on a Turkish system too. Also in the editor's right-click menu.
+- "Set to current date and time" in the grid's cell menu: the selected date, time and text cells get the computer's date and time in the column's type.
+- Saving changed rows shows the script it runs first (UPDATE, INSERT, DELETE with the values written in the database's dialect), with Copy; Save runs it, Cancel keeps the changes. A production connection says so in the same window. SDK (preview): `ISqlLiteralScripting`.
 - "Manual commit" setting of a connection: its query tabs start in manual commit, so a wrong UPDATE can still be rolled back. On by default for new connections marked production and for imported ones; connections saved before keep auto-commit until it is ticked.
 - A lost connection (VPN, network, a server restart, a killed session) is recognized on SQL Server, Oracle and PostgreSQL: the tab says so, says what happened to an open transaction or a running change, and offers Reconnect on the status bar. The next run reconnects too, in the same database; nothing is ever run again by itself. A dropped SSH tunnel is opened again. SDK (preview): `IConnectionLossDetector`.
 - Rows changed in a result and not saved are asked about (Save, Don't save, Cancel) before a run, closing the result or the tab, or leaving the application drops them. They are only saved on the connection they were read from.
 
 ### Changed
+- The result footer's buttons are icons only; what each does is in its tooltip. The save button shows the number of changes.
+- Changed cells are tinted in the warning colour (orange) with a bar on their left edge, instead of the faint accent tint (UiKit `VirtualGrid.ModifiedBrush`; UiKit also gets `VirtualGrid.Select` for a block of cells).
 - Disconnecting or deleting a connection asks whether to commit or roll back the transactions open on it; Cancel keeps it connected.
 - The explorer's menu starts with what is done most: Connect on a closed connection (then New query), New query on an open one; Refresh and Disconnect follow, and folder, edit and delete come after them. Items that cannot apply to the row are left out instead of greyed, and rows with nothing to do ("Loading…", an environment group) show no empty menu.
 - New query (toolbar, Ctrl+N, +) opens on the connection selected in the explorer, and on the database when something under one is selected (a table, a column, "Tables"). A closed connection is opened and the tab waits for it. With a folder or nothing selected, the connection selected last is used, as before.
 
 ### Fixed
+- Set to NULL on a selection of cells set only the first one; it now sets every selected cell that can be edited.
 - A query tab whose connection was closed moved to the only other open connection, which could be production. It now waits for its own connection and takes it, with its database, when that is opened again.
 - Opening or closing another connection could reset a tab's connection, and with it an open transaction.
 - Answering No to the production question, or a refusal on a read-only connection, cleared the results already shown.

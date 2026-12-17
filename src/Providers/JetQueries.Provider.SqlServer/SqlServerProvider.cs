@@ -17,7 +17,7 @@ public sealed class SqlServerExtension : IExtension
 }
 
 /// <summary>Database provider for Microsoft SQL Server and Azure SQL, on Microsoft.Data.SqlClient.</summary>
-public sealed class SqlServerProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
+public sealed class SqlServerProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, ISqlLiteralScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
     IConnectionStringImport, IProviderAppearance, IObjectScripting, ISystemObjectClassifier
 {
     // The databases every SQL Server has (database_id 1 to 4).
@@ -207,6 +207,10 @@ public sealed class SqlServerProvider : IDatabaseProvider, IBulkInsertScripting,
         ArgumentNullException.ThrowIfNull(table);
         return Providers.Metadata.RowEdit.Update(SqlServerNames.Quote, '@', RowEditTable(table), columns, keyColumns);
     }
+
+    /// <inheritdoc />
+    public string Literal(object? value) => Providers.Metadata.SqlLiterals.Write(
+        value, static s => "N" + Providers.Metadata.SqlLiterals.Quote(s), Providers.Metadata.SqlLiterals.Quote, static b => b ? "1" : "0", Providers.Metadata.SqlLiterals.Hex);
 
     /// <inheritdoc />
     public string ScriptDelete(DatabaseObjectName table, IReadOnlyList<string> keyColumns)

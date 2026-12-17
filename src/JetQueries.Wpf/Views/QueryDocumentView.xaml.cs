@@ -263,6 +263,12 @@ public partial class QueryDocumentView : UserControl
             case "SelectAll":
                 Editor.SelectAll();
                 break;
+            case "Find":
+                Editor.OpenFind(replace: false);
+                break;
+            case "Replace":
+                Editor.OpenFind(replace: true);
+                break;
             case "Undo":
                 Editor.Undo();
                 break;
@@ -373,17 +379,20 @@ public partial class QueryDocumentView : UserControl
 
             e.Handled = true;
         }
-        else if (EditorAction(e.Key, modifiers) is { } action && Editor.IsKeyboardFocusWithin)
+        else if (EditorAction(e.Key, modifiers) is { } action && Editor.IsKeyboardFocusWithin && !InFindBar)
         {
             Perform(action);
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && !Editor.IsCompletionOpen && viewModel.CancelCommand.CanExecute(null))
+        else if (e.Key == Key.Escape && !Editor.IsCompletionOpen && !InFindBar && viewModel.CancelCommand.CanExecute(null))
         {
             viewModel.CancelCommand.Execute(null);
             e.Handled = true;
         }
     }
+
+    // The keyboard is in the editor's find bar: its keys are the bar's.
+    private bool InFindBar => Editor.FindBar is { IsKeyboardFocusWithin: true };
 
     /// <summary>Puts the keyboard back in the editor (after the toolbar's database picker, for one).</summary>
     internal void FocusEditor() => Editor.FocusText();

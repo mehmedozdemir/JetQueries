@@ -1606,4 +1606,32 @@ Kayıtlı parolaları da kaldırılır.</value></data>
   <data name="Scheme_Light_Studio" xml:space="preserve"><value>Studio (SSMS gibi)</value></data>
   <data name="TitleSearch" xml:space="preserve"><value>Ara (Ctrl+Shift+P)</value></data>
   <data name="TitleSearchTip" xml:space="preserve"><value>Komut, menü ve ayarlarda ara</value></data>
+  <data name="EditSetNow" xml:space="preserve"><value>Şimdiki tarih ve saat</value></data>
+  <data name="EditSetNowTip" xml:space="preserve"><value>Bilgisayarın tarih ve saati, sütunun türünde (tarih, saat ya da metin)</value></data>
+  <data name="EditAddRowTip" xml:space="preserve"><value>Satır ekle (Alt+Insert)</value></data>
+  <data name="EditRevertTip" xml:space="preserve"><value>Kaydedilmemiş değişiklikleri geri al</value></data>
+  <data name="EditSaveCountTip" xml:space="preserve"><value>{0} değişikliği tabloya kaydet (tabloda Ctrl+S); önce script gösterilir</value></data>
+  <data name="RowChangesTitle" xml:space="preserve"><value>Değişiklikleri kaydet</value></data>
+  <data name="RowChangesMessage" xml:space="preserve"><value>{2} bağlantısında {1} tablosuna {0} değişiklik yazılacak. Bu komutlar tek bir transaction içinde çalışır:</value></data>
+  <data name="RowChangesProduction" xml:space="preserve"><value>Bu bir production bağlantısı.</value></data>
+  <data name="RowChangesCopied" xml:space="preserve"><value>Kopyalandı</value></data>
+  <data name="FindPlaceholder" xml:space="preserve"><value>Bul</value></data>
+  <data name="ReplacePlaceholder" xml:space="preserve"><value>Şununla değiştir</value></data>
+  <data name="FindMatchCase" xml:space="preserve"><value>Büyük/küçük harf duyarlı (Alt+C)</value></data>
+  <data name="FindWholeWord" xml:space="preserve"><value>Tam sözcük (Alt+W)</value></data>
+  <data name="FindRegex" xml:space="preserve"><value>Düzenli ifade (Alt+R)</value></data>
+  <data name="FindPrevious" xml:space="preserve"><value>Önceki eşleşme (Shift+Enter, Shift+F3)</value></data>
+  <data name="FindNext" xml:space="preserve"><value>Sonraki eşleşme (Enter, F3)</value></data>
+  <data name="FindClose" xml:space="preserve"><value>Kapat (Esc)</value></data>
+  <data name="FindToggleReplace" xml:space="preserve"><value>Değiştir (Ctrl+H)</value></data>
+  <data name="FindReplaceOne" xml:space="preserve"><value>Değiştir (Enter)</value></data>
+  <data name="FindReplaceAll" xml:space="preserve"><value>Tümünü değiştir (Ctrl+Alt+Enter)</value></data>
+  <data name="FindNoResults" xml:space="preserve"><value>Sonuç yok</value></data>
+  <data name="FindPosition" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="FindCount" xml:space="preserve"><value>{0} sonuç</value></data>
+  <data name="FindBadPattern" xml:space="preserve"><value>Geçersiz ifade</value></data>
+  <data name="FindReplaced" xml:space="preserve"><value>{0} değiştirildi</value></data>
+  <data name="EditorFind" xml:space="preserve"><value>Bul…</value></data>
+  <data name="EditorReplace" xml:space="preserve"><value>Değiştir…</value></data>
+  <data name="ShortcutFindNext" xml:space="preserve"><value>Sonraki / önceki eşleşme</value></data>
 </root>
