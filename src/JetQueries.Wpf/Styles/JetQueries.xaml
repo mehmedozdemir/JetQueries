@@ -81,6 +81,14 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
     </Style>
+    <!-- Icon-only buttons of the result footer: square, what they do in the tooltip -->
+    <Style x:Key="Btn.FooterIcon" TargetType="ButtonBase" BasedOn="{StaticResource Btn.Footer}">
+        <Setter Property="Width" Value="{DynamicResource Size.Footer}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+    </Style>
     <!-- The window's caption buttons in Windows' own size and shape: 46 x 32, a 10 px glyph, square, a flat hover. -->
     <Style x:Key="Btn.WindowCaption" TargetType="Button">
         <Setter Property="Width" Value="46" />

@@ -90,6 +90,15 @@ public sealed partial class VirtualGrid
         SetCurrent(row, col < 0 ? 0 : col, keepAnchor: false);
     }
 
+    /// <summary>Selects a block of cells from one corner (the anchor) to the other (the current cell): rows and source columns.</summary>
+    public void Select(int firstRow, int firstColumn, int lastRow, int lastColumn)
+    {
+        var first = Array.IndexOf(_display, firstColumn);
+        var last = Array.IndexOf(_display, lastColumn);
+        SetCurrent(firstRow, first < 0 ? 0 : first, keepAnchor: false);
+        SetCurrent(lastRow, last < 0 ? 0 : last, keepAnchor: true);
+    }
+
     private bool StartEditAt(int row, int col)
     {
         SetCurrent(row, col, keepAnchor: false);

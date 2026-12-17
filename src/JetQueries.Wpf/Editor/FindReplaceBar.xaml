@@ -1,0 +1,67 @@
+<UserControl x:Class="JetQueries.Wpf.Editor.FindReplaceBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:UiKit.Controls;assembly=UiKit.Wpf"
+             xmlns:res="clr-namespace:JetQueries.Presentation.Resources;assembly=JetQueries.Presentation"
+             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,22,0">
+    <!-- The editor's find and replace bar (Ctrl+F, Ctrl+H), over the text's top right corner as in VS Code -->
+    <Border Style="{StaticResource Card.Popup}" Padding="4">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Shows or hides the replace row -->
+            <ToggleButton x:Name="ReplaceToggle" Grid.RowSpan="2" Style="{StaticResource Btn.Icon}" Width="20" Height="Auto" VerticalAlignment="Stretch"
+                          FontSize="10" c:Ui.Icon="&#xE76C;" ToolTip="{x:Static res:Strings.FindToggleReplace}" Margin="0,0,4,0" Click="OnReplaceToggle" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border x:Name="FindFrame" Width="240" Height="28" CornerRadius="4" BorderThickness="1"
+                        Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.BorderStrong}">
+                    <DockPanel>
+                        <ToggleButton x:Name="RegexToggle" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Width="22" Height="22" Margin="0,0,2,0"
+                                      Content=".*" FontFamily="{DynamicResource Font.Code}" FontSize="11" ToolTip="{x:Static res:Strings.FindRegex}" Click="OnOptionChanged" />
+                        <ToggleButton x:Name="WholeWordToggle" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Width="22" Height="22"
+                                      Content="ab" FontSize="11" ToolTip="{x:Static res:Strings.FindWholeWord}" Click="OnOptionChanged">
+                            <ToggleButton.ContentTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextDecorations="Underline" />
+                                </DataTemplate>
+                            </ToggleButton.ContentTemplate>
+                        </ToggleButton>
+                        <ToggleButton x:Name="MatchCaseToggle" DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Width="22" Height="22"
+                                      Content="Aa" FontSize="11" ToolTip="{x:Static res:Strings.FindMatchCase}" Click="OnOptionChanged" />
+                        <TextBox x:Name="FindBox" BorderThickness="0" Background="Transparent" Padding="4,0" VerticalContentAlignment="Center"
+                                 FontFamily="{DynamicResource Font.Code}" c:Ui.Placeholder="{x:Static res:Strings.FindPlaceholder}"
+                                 AutomationProperties.Name="{x:Static res:Strings.FindPlaceholder}" TextChanged="OnFindTextChanged" />
+                    </DockPanel>
+                </Border>
+                <TextBlock x:Name="CountText" Style="{StaticResource Text.Status}" MinWidth="72" Margin="8,0,4,0" VerticalAlignment="Center" />
+                <Button x:Name="PreviousButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE70E;" FontSize="12"
+                        ToolTip="{x:Static res:Strings.FindPrevious}" Click="OnPrevious" />
+                <Button x:Name="NextButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE70D;" FontSize="12"
+                        ToolTip="{x:Static res:Strings.FindNext}" Click="OnNext" />
+                <Button Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE711;" FontSize="11"
+                        ToolTip="{x:Static res:Strings.FindClose}" Click="OnClose" />
+            </StackPanel>
+
+            <StackPanel x:Name="ReplaceRow" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4,0,0" Visibility="Collapsed">
+                <Border Width="240" Height="28" CornerRadius="4" BorderThickness="1"
+                        Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.BorderStrong}">
+                    <TextBox x:Name="ReplaceBox" BorderThickness="0" Background="Transparent" Padding="4,0" VerticalContentAlignment="Center"
+                             FontFamily="{DynamicResource Font.Code}" c:Ui.Placeholder="{x:Static res:Strings.ReplacePlaceholder}"
+                             AutomationProperties.Name="{x:Static res:Strings.ReplacePlaceholder}" />
+                </Border>
+                <Button x:Name="ReplaceButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE8AB;" FontSize="13" Margin="8,0,0,0"
+                        ToolTip="{x:Static res:Strings.FindReplaceOne}" Click="OnReplace" />
+                <Button x:Name="ReplaceAllButton" Style="{StaticResource Btn.Icon}" Width="26" Height="26" c:Ui.Icon="&#xE8EE;" FontSize="13"
+                        ToolTip="{x:Static res:Strings.FindReplaceAll}" Click="OnReplaceAll" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -207,14 +207,21 @@ public partial class ResultGridView : UserControl
         // The data editor: NULL for the cell, delete (or keep) the selected rows, add a row.
         if (_set.Editor is { } editor && Grid.Source is ResultGridSource source && row >= 0 && row < source.RowCount)
         {
+            // NULL and the current date and time go to every selected cell that can take them.
             menu.Items.Add(new Separator());
-            var setNull = new MenuItem { Header = Strings.EditSetNull, IsEnabled = column >= 0 && source.CanEdit(row, column) };
-            setNull.Click += (_, _) =>
-            {
-                editor.SetText(source.SourceRow(row), column, string.Empty);
-                Grid.InvalidateVisual();
-            };
+            var cells = SelectedCells(source, row, column);
+            var setNull = new MenuItem { Header = Strings.EditSetNull, IsEnabled = cells.Any(c => editor.CanEdit(c.Row, c.Column)) };
+            setNull.Click += (_, _) => SetNullSelected();
             menu.Items.Add(setNull);
+            var setNow = new MenuItem
+            {
+                Header = Strings.EditSetNow,
+                ToolTip = Strings.EditSetNowTip,
+                IsEnabled = cells.Any(c => editor.CanEdit(c.Row, c.Column) && editor.CanSetNow(c.Column)),
+            };
+            Ui.SetIcon(setNow, "");
+            setNow.Click += (_, _) => SetNowSelected();
+            menu.Items.Add(setNow);
             var delete = new MenuItem { Header = Strings.EditDeleteRow, InputGestureText = "Delete" };
             Ui.SetIcon(delete, "\uE74D");
             delete.Click += (_, _) => ToggleDeleteSelected();
@@ -295,6 +302,32 @@ public partial class ResultGridView : UserControl
             ? Enumerable.Range(selection.FirstRow, selection.LastRow - selection.FirstRow + 1).Select(source.SourceRow).ToArray()
             : Grid.CurrentRow >= 0 && Grid.CurrentRow < source.RowCount ? [source.SourceRow(Grid.CurrentRow)] : [];
         editor.ToggleDelete(rows);
+    }
+
+    /// <summary>Sets the selected cells (or the current one) to NULL.</summary>
+    internal int SetNullSelected() =>
+        _set?.Editor is { } editor && Grid.Source is ResultGridSource source ? editor.SetNull(SelectedCells(source, Grid.CurrentRow, Grid.CurrentColumn)) : 0;
+
+    /// <summary>Sets the selected date, time and text cells (or the current one) to the current date and time.</summary>
+    internal int SetNowSelected() =>
+        _set?.Editor is { } editor && Grid.Source is ResultGridSource source ? editor.SetNow(SelectedCells(source, Grid.CurrentRow, Grid.CurrentColumn), DateTimeOffset.Now) : 0;
+
+    // The selected cells as source rows and columns; without a selection the given cell.
+    private List<(int Row, int Column)> SelectedCells(ResultGridSource source, int row, int column)
+    {
+        if (Grid.Selection is { } selection && selection.LastRow < source.RowCount)
+        {
+            var cells = new List<(int, int)>(selection.RowCount * selection.Columns.Count);
+            for (var r = selection.FirstRow; r <= selection.LastRow; r++)
+            {
+                var sourceRow = source.SourceRow(r);
+                cells.AddRange(selection.Columns.Select(c => (sourceRow, c)));
+            }
+
+            return cells;
+        }
+
+        return row >= 0 && row < source.RowCount && column >= 0 ? [(source.SourceRow(row), column)] : [];
     }
 
     /// <summary>Adds a row at the end and starts editing its first editable cell.</summary>

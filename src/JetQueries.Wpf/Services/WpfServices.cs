@@ -277,6 +277,9 @@ internal sealed class WpfDialogService(IServiceProvider services) : IDialogServi
         return Task.FromResult(dialog.Choice);
     }
 
+    public Task<bool> ReviewRowChangesAsync(RowChangesReview review) =>
+        Task.FromResult(new RowChangesWindow(review) { Owner = Owner }.ShowDialog() == true);
+
     public async Task<bool> ImportConnectionsAsync()
     {
         var extensions = services.GetRequiredService<IExtensionHost>();

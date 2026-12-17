@@ -40,6 +40,17 @@ public interface IDialogService
     /// <param name="table">The table they belong to.</param>
     Task<SaveChangesChoice> AskSaveRowsAsync(int changes, string table) => AskSaveChangesAsync(table);
 
+    /// <summary>
+    /// Shows the script that saving a result's rows runs and asks to go on (a production connection says so). Without
+    /// a window of its own only a production connection asks.
+    /// </summary>
+    /// <returns><see langword="true"/> to save.</returns>
+    Task<bool> ReviewRowChangesAsync(RowChangesReview review) =>
+        review is { IsProduction: true }
+            ? ConfirmAsync(Resources.Strings.EditConfirmTitle, string.Format(
+                System.Globalization.CultureInfo.CurrentCulture, System.Text.CompositeFormat.Parse(Resources.Strings.EditConfirmProduction), review.Changes, review.Table, review.Connection))
+            : Task.FromResult(true);
+
     /// <summary>"Commit or roll back the open transaction of …?" (Cancel keeps it open and stops what asked).</summary>
     /// <param name="documentNames">The query tab, or several tabs, holding open transactions.</param>
     Task<TransactionChoice> AskOpenTransactionAsync(string documentNames);
@@ -85,6 +96,18 @@ public interface IDialogService
     /// <summary>Asks for the name, folder and description of a query saved to the library; false when canceled.</summary>
     /// <param name="query">The dialog's view model.</param>
     Task<bool> EditSavedQueryAsync(ViewModels.SavedQueryEditViewModel query) => Task.FromResult(false);
+}
+
+/// <summary>What saving a result's changed rows is about to do.</summary>
+/// <param name="Table">The table written to.</param>
+/// <param name="Connection">The connection's name.</param>
+/// <param name="Changes">Rows updated, added or deleted.</param>
+/// <param name="Script">The statements, with their values.</param>
+/// <param name="IsProduction">The connection is tagged production.</param>
+public sealed record RowChangesReview(string Table, string Connection, int Changes, string Script, bool IsProduction)
+{
+    /// <summary>Colours the script; null shows it plain.</summary>
+    public Sdk.ISqlLanguageService? Language { get; init; }
 }
 
 /// <summary>The answer to "save changes?".</summary>

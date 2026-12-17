@@ -394,6 +394,65 @@ public sealed partial class ResultEditor : ObservableObject
         }
 
         Error = null;
+        Apply(row, column, value);
+        Update();
+        return true;
+    }
+
+    /// <summary>Sets every editable cell given to NULL (the others are skipped); how many were set.</summary>
+    /// <param name="cells">Source rows and result columns, as many as are selected.</param>
+    public int SetNull(IEnumerable<(int Row, int Column)> cells) => SetMany(cells, static (_, _) => (true, null));
+
+    /// <summary>Whether a column can take the current date and time: a date, time or text column of the table.</summary>
+    public bool CanSetNow(int column) =>
+        column >= 0 && column < _targets.Length && _targets[column] is not null &&
+        _kinds[column] is ImportValues.Kind.Moment or ImportValues.Kind.MomentWithZone or ImportValues.Kind.TimeOfDay or ImportValues.Kind.Text;
+
+    /// <summary>
+    /// Sets every editable date, time or text cell given to <paramref name="now"/> (to the millisecond), in the
+    /// column's type: a date, a date with its offset, a time of day, or "yyyy-MM-dd HH:mm:ss" text. How many were set.
+    /// </summary>
+    /// <param name="cells">Source rows and result columns.</param>
+    /// <param name="now">The moment, the computer's local time.</param>
+    public int SetNow(IEnumerable<(int Row, int Column)> cells, DateTimeOffset now)
+    {
+        var moment = new DateTimeOffset(now.Ticks - now.Ticks % TimeSpan.TicksPerMillisecond, now.Offset);
+        return SetMany(cells, (_, column) => !CanSetNow(column) ? (false, null) : _kinds[column] switch
+        {
+            ImportValues.Kind.MomentWithZone => (true, moment),
+            ImportValues.Kind.TimeOfDay => (true, moment.TimeOfDay),
+            ImportValues.Kind.Text => (true, moment.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+            _ when _set.Columns[column].ClrType == typeof(DateOnly) => (true, DateOnly.FromDateTime(moment.DateTime)),
+            _ => (true, moment.DateTime),
+        });
+    }
+
+    // One change notice for all the cells, however many are selected.
+    private int SetMany(IEnumerable<(int Row, int Column)> cells, Func<int, int, (bool Take, object? Value)> value)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        var count = 0;
+        foreach (var (row, column) in cells)
+        {
+            if (CanEdit(row, column) && value(row, column) is (true, var taken))
+            {
+                Apply(row, column, taken);
+                count++;
+            }
+        }
+
+        if (count > 0)
+        {
+            Error = null;
+            Update();
+        }
+
+        return count;
+    }
+
+    // Keeps the row as read before its first change, sets the value and records (or forgets) the change.
+    private void Apply(int row, int column, object? value)
+    {
         if (!_inserted.Contains(row) && !_originals.ContainsKey(row))
         {
             _originals[row] = [.. _set.Row(row)];
@@ -418,9 +477,6 @@ public sealed partial class ResultEditor : ObservableObject
         {
             columns.Add(column);
         }
-
-        Update();
-        return true;
     }
 
     /// <summary>Adds an empty row at the end; its source row.</summary>
@@ -619,6 +675,73 @@ public sealed partial class ResultEditor : ObservableObject
 
         static IEnumerable<QueryParameter> Parameters(char kind, IReadOnlyList<object?> values) =>
             values.Select((v, i) => new QueryParameter(string.Create(CultureInfo.InvariantCulture, $"{kind}{i}"), v));
+    }
+
+    /// <summary>
+    /// The changes as the script saving runs, one statement a line group ending in ";", the values written in place of
+    /// the parameters in the provider's dialect: to read before saving and to copy. Saving itself uses parameters.
+    /// </summary>
+    public static string Script(IDatabaseProvider provider, DatabaseObjectName table, IReadOnlyList<RowChange> changes)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(changes);
+        if (provider is not IRowEditScripting rows)
+        {
+            throw new NotSupportedException(Strings.EditNotSupported);
+        }
+
+        Func<object?, string> literal = provider is ISqlLiteralScripting dialect ? dialect.Literal : ResultCopy.Sql;
+        var script = new StringBuilder();
+        foreach (var change in changes)
+        {
+            var (sql, parameters) = Statement(provider, rows, table, change);
+            script.Append(Inline(sql, parameters.ToDictionary(static p => p.Name, p => literal(p.Value), StringComparer.Ordinal))).Append(";\n");
+        }
+
+        return script.ToString();
+    }
+
+    // Replaces @name and :name with the value, outside quoted text, quoted names and comments.
+    private static string Inline(string sql, Dictionary<string, string> values)
+    {
+        var text = new StringBuilder(sql.Length + 64);
+        for (var i = 0; i < sql.Length;)
+        {
+            var c = sql[i];
+            var close = c switch { '\'' => '\'', '"' => '"', '[' => ']', '`' => '`', _ => '\0' };
+            if (close != '\0')
+            {
+                var end = sql.IndexOf(close, i + 1);
+                end = end < 0 ? sql.Length : end + 1;
+                text.Append(sql, i, end - i);
+                i = end;
+            }
+            else if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-')
+            {
+                var end = sql.IndexOf('\n', i);
+                end = end < 0 ? sql.Length : end;
+                text.Append(sql, i, end - i);
+                i = end;
+            }
+            else if (c is '@' or ':' && i + 1 < sql.Length && (char.IsLetterOrDigit(sql[i + 1]) || sql[i + 1] == '_'))
+            {
+                var end = i + 1;
+                while (end < sql.Length && (char.IsLetterOrDigit(sql[end]) || sql[end] == '_'))
+                {
+                    end++;
+                }
+
+                text.Append(values.TryGetValue(sql[(i + 1)..end], out var value) ? value : sql[i..end]);
+                i = end;
+            }
+            else
+            {
+                text.Append(c);
+                i++;
+            }
+        }
+
+        return text.ToString();
     }
 
     private static string Describe(RowChange change) =>

@@ -194,6 +194,107 @@ public sealed class ResultEditingTests
         Assert.Equal(2, keys.Count);
     }
 
+    [Fact]
+    public async Task Null_and_now_go_to_every_selected_cell_in_one_change()
+    {
+        await using var fixture = await SqliteFixture.CreateAsync();
+        var (_, result) = await fixture.RunAsync("SELECT id, card_no, balance FROM cards ORDER BY id");
+        var editor = result.Editor!;
+        var changes = 0;
+        editor.Changed += (_, _) => changes++;
+
+        // A whole column: every cell is NULL and the grid draws once; the one that already was is no change.
+        var cells = new[] { (0, 2), (1, 2), (2, 2) };
+        Assert.Equal(3, editor.SetNull(cells));
+        Assert.Equal(1, changes);
+        Assert.Null(result.GetValue(0, 2));
+        Assert.Null(result.GetValue(1, 2));
+        Assert.True(editor.IsModified(0, 2));
+        Assert.True(editor.IsModified(1, 2));
+        Assert.False(editor.IsModified(2, 2));
+        Assert.Equal(2, editor.ChangeCount);
+
+        // A row marked for deletion is not touched.
+        editor.ToggleDelete([2]);
+        Assert.Equal(0, editor.SetNull([(2, 1)]));
+        Assert.Equal("Kart 3", result.GetValue(2, 1));
+        editor.ToggleDelete([2]);
+
+        // Now: only text, date and time columns take it; a number column does not.
+        Assert.True(editor.CanSetNow(1));
+        Assert.False(editor.CanSetNow(2));
+        var now = new DateTimeOffset(2026, 12, 17, 9, 30, 15, 123, TimeSpan.FromHours(3)).AddTicks(4567);
+        Assert.Equal(2, editor.SetNow([(0, 1), (1, 1), (1, 2)], now));
+        Assert.Equal("2026-12-17 09:30:15", result.GetValue(0, 1));
+        Assert.Equal("2026-12-17 09:30:15", result.GetValue(1, 1));
+        Assert.Equal(2, editor.ChangeCount);
+    }
+
+    [Fact]
+    public async Task Saving_shows_the_script_with_the_values_first_and_cancel_writes_nothing()
+    {
+        await using var fixture = await SqliteFixture.CreateAsync();
+        var (query, result) = await fixture.RunAsync("SELECT id, card_no, balance FROM cards ORDER BY id");
+        var editor = result.Editor!;
+        Assert.True(editor.SetText(0, 1, "O'Brien"));
+        editor.SetNull([(1, 2)]);
+        editor.ToggleDelete([2]);
+
+        fixture.Dialogs.ReviewAnswer = false;
+        await query.SaveChangesCommand.ExecuteAsync(result);
+
+        var review = Assert.Single(fixture.Dialogs.Reviews);
+        Assert.Equal("cards", review.Table);
+        Assert.Equal(3, review.Changes);
+        Assert.False(review.IsProduction);
+        Assert.Equal(
+            "DELETE FROM \"cards\"\nWHERE \"id\" = 3;\n" +
+            "UPDATE \"cards\"\nSET \"card_no\" = 'O''Brien'\nWHERE \"id\" = 1;\n" +
+            "UPDATE \"cards\"\nSET \"balance\" = NULL\nWHERE \"id\" = 2;\n",
+            review.Script);
+        Assert.Equal(3, editor.ChangeCount);
+        Assert.Equal("Kart 1", (await fixture.ReadAsync("SELECT card_no FROM cards WHERE id = 1"))[0][0]);
+
+        // Save: what was shown is what is written.
+        fixture.Dialogs.ReviewAnswer = true;
+        await query.SaveChangesCommand.ExecuteAsync(result);
+        Assert.Equal(0, editor.ChangeCount);
+        Assert.Equal("O'Brien", (await fixture.ReadAsync("SELECT card_no FROM cards WHERE id = 1"))[0][0]);
+    }
+
+    [Fact]
+    public void The_script_leaves_quoted_text_alone_and_uses_ansi_literals_without_a_dialect()
+    {
+        var provider = new PlainProvider();
+        var change = new RowChange(RowChangeKind.Update, ["note", "flag"], ["@k0 and :s0", true], ["id"], [new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Unspecified)]);
+
+        var script = ResultEditor.Script(provider, new DatabaseObjectName(null, null, "t"), [change]);
+
+        Assert.Equal("UPDATE t SET note = '@k0 and :s0', flag = 1 WHERE id = '2026-01-02 03:04:05.000' -- @s0 ':k0';\n", script);
+    }
+
+    // Row scripting without ISqlLiteralScripting: the plain literals are used.
+    private sealed class PlainProvider : IDatabaseProvider, IRowEditScripting
+    {
+        public string Id => "plain";
+
+        public string DisplayName => "Plain";
+
+        public ProviderCapabilities Capabilities => ProviderCapabilities.None;
+
+        public ISqlLanguageService? LanguageService => null;
+
+        public string QuoteIdentifier(string identifier) => identifier;
+
+        public Task<IDatabaseConnection> OpenConnectionAsync(ConnectionProfile profile, ConnectionCredential? credential, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public string ScriptUpdate(DatabaseObjectName table, IReadOnlyList<string> columns, IReadOnlyList<string> keyColumns) =>
+            "UPDATE t SET note = @s0, flag = :s1 WHERE id = @k0 -- @s0 ':k0'";
+
+        public string ScriptDelete(DatabaseObjectName table, IReadOnlyList<string> keyColumns) => throw new NotSupportedException();
+    }
+
     private static async Task Until(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

@@ -18,7 +18,7 @@ public sealed class SqliteExtension : IExtension
 }
 
 /// <summary>Database provider for SQLite database files, on Microsoft.Data.Sqlite.</summary>
-public sealed class SqliteProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, IQueryParameterSyntax, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
+public sealed class SqliteProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, ISqlLiteralScripting, IQueryParameterSyntax, IConnectionSettingsProvider, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
     IConnectionStringImport, IProviderAppearance, IObjectScripting
 {
     /// <summary>The provider identifier stored in connection profiles.</summary>
@@ -121,6 +121,11 @@ public sealed class SqliteProvider : IDatabaseProvider, IBulkInsertScripting, IR
         ArgumentNullException.ThrowIfNull(table);
         return Providers.Metadata.RowEdit.Update(QuoteIdentifier, '@', RowEditTable(table), columns, keyColumns);
     }
+
+    /// <inheritdoc />
+    public string Literal(object? value) => Providers.Metadata.SqlLiterals.Write(
+        value, Providers.Metadata.SqlLiterals.Quote, static m => Providers.Metadata.SqlLiterals.Quote(m.Replace('T', ' ')), static b => b ? "1" : "0",
+        static b => "X'" + Convert.ToHexString(b) + "'");
 
     /// <inheritdoc />
     public string ScriptDelete(DatabaseObjectName table, IReadOnlyList<string> keyColumns)

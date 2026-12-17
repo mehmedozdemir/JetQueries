@@ -19,7 +19,7 @@ public sealed class OracleExtension : IExtension
 }
 
 /// <summary>Database provider for Oracle Database, on the managed ODP.NET driver (no Oracle client installation needed).</summary>
-public sealed class OracleProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IConnectionSettingSuggestions, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
+public sealed class OracleProvider : IDatabaseProvider, IBulkInsertScripting, IRowEditScripting, ISqlLiteralScripting, IQueryParameterSyntax, IRoutineExecutionScripting, IConnectionSettingsProvider, IConnectionSettingSuggestions, IScriptSplitter, IRowCountQueryBuilder, IResultFilterQueryBuilder, IRowLimitedSelect, IConnectionImport,
     IConnectionStringImport, IProviderAppearance, IObjectScripting
 {
     /// <summary>The provider identifier stored in connection profiles.</summary>
@@ -222,6 +222,12 @@ public sealed class OracleProvider : IDatabaseProvider, IBulkInsertScripting, IR
         ArgumentNullException.ThrowIfNull(table);
         return Providers.Metadata.RowEdit.Update(OracleNames.Quote, ':', RowEditTable(table), columns, keyColumns);
     }
+
+    /// <inheritdoc />
+    public string Literal(object? value) => Providers.Metadata.SqlLiterals.Write(
+        value, Providers.Metadata.SqlLiterals.Quote, static m => m.Length == 10 ? "DATE " + Providers.Metadata.SqlLiterals.Quote(m)
+            : "TIMESTAMP " + Providers.Metadata.SqlLiterals.Quote(System.Text.RegularExpressions.Regex.Replace(m.Replace('T', ' '), @"(?<=\d)([+-]\d\d:\d\d)$", " $1")),
+        static b => b ? "1" : "0", static b => "HEXTORAW('" + Convert.ToHexString(b) + "')");
 
     /// <inheritdoc />
     public string ScriptDelete(DatabaseObjectName table, IReadOnlyList<string> keyColumns)

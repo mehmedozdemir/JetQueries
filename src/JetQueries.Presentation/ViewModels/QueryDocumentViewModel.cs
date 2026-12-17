@@ -2909,16 +2909,32 @@ public partial class QueryDocumentViewModel : ObservableObject, IAsyncDisposable
             return false;
         }
 
+        // The script to be run is shown first (with the values in it), and a production connection says so.
         var table = editor.Table.Name;
-        if (session.Definition.Environment == ConnectionEnvironment.Production &&
-            !await _dialogs.ConfirmAsync(Strings.EditConfirmTitle, Format(Strings.EditConfirmProduction, editor.ChangeCount, table, session.Definition.Name)))
+        var changes = editor.Changes();
+        string script;
+        try
+        {
+            script = await Task.Run(() => ResultEditor.Script(session.Provider, editor.Table, changes));
+        }
+        catch (NotSupportedException ex)
+        {
+            AddMessage(ex.Message, isError: true);
+            Status = Strings.EditSaveFailed;
+            return false;
+        }
+
+        var review = new RowChangesReview(table, session.Definition.Name, editor.ChangeCount, script, session.Definition.Environment == ConnectionEnvironment.Production)
+        {
+            Language = session.Provider.LanguageService,
+        };
+        if (!await _dialogs.ReviewRowChangesAsync(review))
         {
             return false;
         }
 
         // The open cursor of the result is closed first: it may hold a lock on the rows being written.
         await CloseCursorAsync();
-        var changes = editor.Changes();
         IsRunning = true;
         Status = Strings.EditSaving;
         try
