@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 - Find and replace in the SQL editor: Ctrl+F, Ctrl+H, F3 / Shift+F3, with match case, whole word and regular expressions (with $1 groups in the replacement). Every match is tinted and counted ("2 / 5"); replace all is one undo. Case is compared culture-invariantly, so "id" finds ID on a Turkish system too. Also in the editor's right-click menu.
 - "Set to current date and time" in the grid's cell menu: the selected date, time and text cells get the computer's date and time in the column's type.
@@ -315,5 +317,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   tab now leaves the empty page with "New query" instead of opening a new tab at once.
 - Document tabs that wrap onto several rows keep their own width; WPF's tab panel stretched every row to the full width, so a tab grew far past its close button.
 
-[Unreleased]: https://github.com/mehmedozdemir/JetQueries/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mehmedozdemir/JetQueries/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mehmedozdemir/JetQueries/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mehmedozdemir/JetQueries/releases/tag/v0.1.0
