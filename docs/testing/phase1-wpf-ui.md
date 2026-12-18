@@ -979,3 +979,8 @@ Sorting and filtering work on the rows already received (at most 100,000), on th
 - [ ] Ctrl+H: replace row. Enter replaces the selected match and goes to the next; "Tümünü değiştir" (Ctrl+Alt+Enter) replaces all; one Ctrl+Z puts them all back. With .*, `(\w+)_old` → `$1_new` works.
 - [ ] F5 while the find box has the caret still runs; Esc there only closes the bar (a running query is not cancelled).
 - [ ] A Turkish Windows: searching "id" finds "ID" and "Id".
+
+## Text clarity
+- [ ] Scaled monitor (125 % or more): menu, explorer, tabs and editor text is as dark and sharp as in other WPF applications, in both themes. The Magnifier shows coloured (ClearType) edges on the letters.
+- [ ] Two monitors with different scaling: drag the window between them; the text stays sharp on both.
+- [ ] Nothing is cut off: menus, tabs, buttons and dialogs at 100 %, 125 % and 150 %.

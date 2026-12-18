@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Fixed
+- Text looked thin and pale next to other WPF applications: the main window's custom title bar switched ClearType off, and the text mode meant for 100 % scaling thinned the letters on scaled monitors. ClearType is on again, and from 125 % scaling on the text uses WPF's own (Ideal) mode, also after moving to another monitor (UiKit `TextClarity`; `VirtualGrid` no longer fixes the mode).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

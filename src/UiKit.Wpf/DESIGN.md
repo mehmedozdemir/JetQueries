@@ -68,7 +68,7 @@ XAML'de her zaman `{DynamicResource Brush.X}` kullanın (tema çalışma anında
 | Kod / SQL | Cascadia Mono → Consolas | 12.5 | Normal | — |
 | İkon | Segoe Fluent Icons → Segoe MDL2 Assets | 13–15 | — | `Font.Icons`, `Text.Icon` |
 
-Pencerede `TextOptions.TextFormattingMode="Display"` ve `UseLayoutRounding="True"` açık olmalı (keskin metin).
+Pencerede `t:TextClarity.IsEnabled="True"` ve `UseLayoutRounding="True"` açık olmalı (keskin metin). `TextClarity`, `WindowChrome` cam çerçevesinin kapattığı ClearType'ı geri açar ve metin modunu ekran ölçeğine göre seçer (%100: `Display`, %125 ve üstü: `Ideal`); `TextFormattingMode` elle yazılmaz.
 Sayılar sağa, metin ve tarihler sola hizalanır.
 
 ---
@@ -187,7 +187,8 @@ public interface IGridDataSource
    xmlns:c="clr-namespace:UiKit.Controls;assembly=UiKit.Wpf"
    Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}"
    FontFamily="{StaticResource Font.UI}" FontSize="{StaticResource FontSize.Body}"
-   UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+   xmlns:t="clr-namespace:UiKit.Theming;assembly=UiKit.Wpf"
+   UseLayoutRounding="True" t:TextClarity.IsEnabled="True"
    ```
 5. Sorgu sonucu için `IGridDataSource` uygulayın (sütun dizileri veya DataReader'dan doldurulan tampon), `<c:VirtualGrid Source="{Binding Result}" NullText="NULL" />`.
 6. Yeni ekranlarda yalnız bu belgedeki token ve stilleri kullanın; yeni renk gerekiyorsa iki tema dosyasına aynı anahtarla ekleyin.

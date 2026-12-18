@@ -5,6 +5,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:c="clr-namespace:UiKit.Controls;assembly=UiKit.Wpf"
+                    xmlns:t="clr-namespace:UiKit.Theming;assembly=UiKit.Wpf"
                     xmlns:v="clr-namespace:JetQueries.Wpf.Views"
                     xmlns:e="clr-namespace:JetQueries.Wpf.Editor">
 
@@ -169,7 +170,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
         <Setter Property="UseLayoutRounding" Value="True" />
-        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+        <Setter Property="t:TextClarity.IsEnabled" Value="True" />
     </Style>
 
     <!-- The SQL editor takes its colours from UiKit's syntax tokens. -->
