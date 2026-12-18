@@ -92,7 +92,6 @@ public sealed partial class VirtualGrid : FrameworkElement
         FocusVisualStyle = null;
         ClipToBounds = true;
         SnapsToDevicePixels = true;
-        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         RenderOptions.SetClearTypeHint(this, ClearTypeHint.Enabled);
 
         _vbar = new ScrollBar { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 1, Cursor = Cursors.Arrow };
