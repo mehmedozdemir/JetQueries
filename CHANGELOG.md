@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-19
+
 ### Fixed
 - Text looked thin and pale next to other WPF applications: the main window's custom title bar switched ClearType off, and the text mode meant for 100 % scaling thinned the letters on scaled monitors. ClearType is on again, and from 125 % scaling on the text uses WPF's own (Ideal) mode, also after moving to another monitor (UiKit `TextClarity`; `VirtualGrid` no longer fixes the mode).
 
@@ -320,6 +322,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   tab now leaves the empty page with "New query" instead of opening a new tab at once.
 - Document tabs that wrap onto several rows keep their own width; WPF's tab panel stretched every row to the full width, so a tab grew far past its close button.
 
-[Unreleased]: https://github.com/mehmedozdemir/JetQueries/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mehmedozdemir/JetQueries/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mehmedozdemir/JetQueries/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mehmedozdemir/JetQueries/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mehmedozdemir/JetQueries/releases/tag/v0.1.0
